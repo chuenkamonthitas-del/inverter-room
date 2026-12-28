@@ -21,7 +21,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{
 :focus-visible{outline:3px solid #2d7ff0;outline-offset:2px}
 .file:focus-within{outline:3px solid #2d7ff0}.file input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;padding-block:20px 40px}
-.pri{background:var(--clay)!important;color:#fff!important;border-color:var(--clay)!important;font-weight:700}#c3{display:block;width:100%;height:min(68vh,640px);min-height:320px;border:1px solid var(--line);margin-bottom:12px;touch-action:none;cursor:grab}#c3:active{cursor:grabbing}#c3[hidden],#box3[hidden]{display:none}#msg:empty{display:none}#msg{margin:0 0 12px}#cp{border:2px solid var(--clay);border-radius:6px;padding:12px;margin-bottom:12px}#cp p{margin:0 0 10px}#cp a{color:var(--link);font-weight:700}#cpt{flex:1;align-self:center}#cpv{width:100%;height:120px;font:12px/1.35 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.pri{background:var(--clay)!important;color:#fff!important;border-color:var(--clay)!important;font-weight:700}#w3{position:relative;border:1px solid var(--line);margin-bottom:12px}#d3{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#c3{display:block;width:100%;height:min(68vh,640px);min-height:320px;touch-action:none;cursor:grab}#c3:active{cursor:grabbing}#c3[hidden],#box3[hidden]{display:none}#msg:empty{display:none}#msg{margin:0 0 12px}#cp{border:2px solid var(--clay);border-radius:6px;padding:12px;margin-bottom:12px}#cp p{margin:0 0 10px}#cp a{color:var(--link);font-weight:700}#cpt{flex:1;align-self:center}#cpv{width:100%;height:120px;font:12px/1.35 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .sheet{background:#fff;border:1px solid var(--line);overflow-x:auto}
 .sheet svg{display:block;width:100%;height:auto;max-height:70vh}
@@ -37,7 +37,7 @@ details{border-bottom:1px solid var(--line);padding-block:4px}summary{font-weigh
 .f{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding-bottom:14px;align-items:end}.f label,header label{font-size:14px;display:block}.f .w{grid-column:1/-1}
 .low{background:var(--soft);padding-block:32px}
 table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}td:last-child,th:last-child{text-align:right;white-space:nowrap}
-#msg{min-height:1.5em;margin:0;font-size:14px;color:var(--mute)}
+#msg{min-height:1.5em;margin:0 0 12px;font-size:14px;color:var(--mute)}
 @media(min-width:861px){#form{position:sticky;top:env(safe-area-inset-top,0px);max-height:100dvh;overflow-y:auto;align-self:start;padding:4px 8px 24px 4px;scrollbar-gutter:stable}}
 @media(max-width:860px){#form{order:-1}main{grid-template-columns:minmax(0,1fr)}#kpi{grid-template-columns:1fr 1fr}}
 </style></head><body>
@@ -45,14 +45,15 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 8px;
 <div class="modes"><section id="setup" class="wrap" aria-label="รูปแบบการติดตั้ง"></section></div>
 <main class="wrap" id="main"><section>
 <div class="bar"><div class="seg" role="group" aria-label="มุมมอง"><button id="m2" aria-pressed="true">แบบ 2D</button><button id="m3" aria-pressed="false">ภาพ 3D</button></div><select id="view" aria-label="เลือกแผ่นแบบ" style="width:auto;max-width:100%"></select><button id="zo" aria-label="ย่อ">−</button><button id="zi" aria-label="ขยาย">+</button><button id="undo">ย้อนกลับ</button></div>
-<div class="bar"><button id="pdf" class="pri">ดาวน์โหลด PDF</button><button id="dxfa" class="pri">ดาวน์โหลด DXF ทุกแผ่น</button><button id="dxf">DXF แผ่นนี้</button><button id="cpd">คัดลอก DXF เป็นข้อความ</button><button id="svg">SVG</button></div>
+<div class="bar"><button id="pdf" class="pri">ดาวน์โหลด PDF</button><button id="dxfa" class="pri">ดาวน์โหลด DXF ทุกแผ่น</button><button id="png" class="pri">ดาวน์โหลดภาพ 3D</button><button id="dxf">DXF แผ่นนี้</button><button id="cpd">คัดลอก DXF เป็นข้อความ</button><button id="svg">SVG</button></div>
 <p id="msg" role="status"></p>
 <div id="cp" hidden><div class="bar"><b id="cpt"></b><button id="cpx">ปิด</button></div><p id="cpw"><a href="https://chuenkamonthitas-del.github.io/inverter-room/" target="_blank" rel="noopener">เปิดโปรแกรมบนเว็บ</a> เพื่อดาวน์โหลดไฟล์ทุกแบบโดยตรง</p><div id="cpb"><p>หรือกดคัดลอกทั้งหมด เปิด Notepad แล้ววาง (Ctrl+V) จากนั้นกด Save As เลือก Save as type เป็น All files และตั้งชื่อ <b id="cpn"></b></p><div class="bar"><button id="cpa" class="pri">คัดลอกทั้งหมด</button></div><textarea id="cpv" readonly spellcheck="false" aria-label="เนื้อหาไฟล์"></textarea></div></div>
 <div class="sheet a3" id="sheet"></div>
 <div id="box3" hidden><div class="bar"><button data-v3="iso">มุมเอียง</button><button data-v3="front">ด้านหน้า</button><button data-v3="side">ด้านข้าง</button><button data-v3="back">ด้านหลัง</button><button data-v3="top">ด้านบน</button></div>
 <p id="no3" hidden>เบราว์เซอร์นี้แสดงภาพ 3D ไม่ได้ ลองเปิดด้วย Chrome หรือ Edge รุ่นปัจจุบัน และเปิด hardware acceleration</p>
-<canvas id="c3" tabindex="0" role="img" aria-label="ภาพ 3D ของห้องอินเวอร์เตอร์ ใช้ปุ่มลูกศรเพื่อหมุน"></canvas>
-<div class="bar"><button data-h3="roof" aria-pressed="true">หลังคา</button><button data-h3="wall" aria-pressed="true">ผนังหรือรั้ว</button><button data-h3="under" aria-pressed="false">ฐานรากใต้ดิน</button><button id="png" class="pri">บันทึกภาพ 3D (PNG)</button></div></div>
+<div id="w3"><canvas id="c3" tabindex="0" role="img" aria-label="ภาพ 3D ของห้องอินเวอร์เตอร์ ใช้ปุ่มลูกศรเพื่อหมุน"></canvas><canvas id="d3" aria-hidden="true"></canvas></div>
+<div class="bar"><button data-h3="roof" aria-pressed="true">หลังคา</button><button data-h3="wall" aria-pressed="true">ผนังหรือรั้ว</button><button data-h3="under" aria-pressed="false">ฐานรากใต้ดิน</button></div>
+<div class="bar" role="group" aria-label="ไดเมนชัน"><span style="align-self:center">ไดเมนชัน</span><button data-dm="0" aria-pressed="true">ไม่ใส่</button><button data-dm="1" aria-pressed="false">ขนาดห้อง</button><button data-dm="2" aria-pressed="false">ขนาดห้องและระยะเว้น</button></div></div>
 <p class="note" id="hint"></p>
 <div id="kpi"></div><h2>ผลตรวจแบบ</h2><ul id="chk"></ul>
 </section><section id="form" aria-label="ข้อมูลออกแบบ"></section></main>
@@ -550,13 +551,34 @@ function build3(g){if(!V3){V3=gl3();if(!V3)return}const{gl,buf,cache}=V3,s=scene
  for(const k in buf)buf[k].n=0;for(const k in s.tri)up3('t'+k,s.tri[k]);for(const k in s.lin)up3('l'+k,s.lin[k]);
  const px=s.tex.length>40?256:512,use=new Set;V3.tex=[];const a=[];s.tex.forEach(t=>{const id=[t.key,t.w,t.h,px].join('|');use.add(id);if(!cache.has(id))cache.set(id,V3.texOf(tile3(t,px)));V3.tex.push(cache.get(id));const[p,q,r,o]=t.p,u=[q[0]-p[0],q[1]-p[1]],l=Math.hypot(...u),n=[-u[1]/l,0,u[0]/l];[[p,0,0],[q,1,0],[r,1,1],[p,0,0],[r,1,1],[o,0,1]].forEach(([z,U,W])=>a.push(z[0],z[2],z[1],...n,U,W,1,1,1,1))});up3('x',a);
  for(const[id,t]of cache)if(!use.has(id)){gl.deleteTexture(t);cache.delete(id)}
- V3.c=[0,1,2].map(i=>(s.lo[i]+s.hi[i])/2);V3.r=Math.hypot(...[0,1,2].map(i=>s.hi[i]-s.lo[i]))/2;V3.lo=s.lo;V3.hi=s.hi;paint3()}
+ V3.c=[0,1,2].map(i=>(s.lo[i]+s.hi[i])/2);V3.r=Math.hypot(...[0,1,2].map(i=>s.hi[i]-s.lo[i]))/2;V3.lo=s.lo;V3.hi=s.hi;V3.g=g;paint3()}
 let raf3=0;const paint3=()=>{if(!raf3)raf3=requestAnimationFrame(()=>{raf3=0;if(D3)render3()})};
 function basis3(){const{az,el}=cam,ce=Math.cos(el),se=Math.sin(el),sa=Math.sin(az),ca=Math.cos(az);return{b:[sa*ce,se,ca*ce],r:[ca,0,-sa],u:[-sa*se,ce,-ca*se]}} // camera direction, right, up
-function render3(W,H){if(!V3?.c)return;const{gl}=V3,cv=$('c3');if(!W){const r=Math.min(2,devicePixelRatio||1);W=Math.round(cv.clientWidth*r);H=Math.round(cv.clientHeight*r)}if(!W||!H)return;if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
+// dimension chains in scene mm, placed on the sides that face the camera; each: points, outward shift for crowded text, colour
+let dim3='0';
+function chains3(g){if(dim3=='0')return[];const all=dim3=='2',{b}=basis3(),d=S.dp,x0=SW(),XE=g.XE,F=IN()?0:FL(),out=[],low=cam.el<.25,Z=low?0:F,oh=IN()?0:S.oh,uq=a=>a.filter((x,i)=>!i||Math.abs(x-a[i-1])>1),K='#1b1f33',R='#a32a12';
+ const fy=b[2]>=0?1:-1,ye=fy>0?d+(low?0:oh*.4):-(low?0:oh*.4),sx=!IN()&&ATT()?-1:b[0]>=0?1:-1,xe=sx>0?XE:0,front=(x,o)=>low?[x,ye,Z-o]:[x,ye+fy*o,Z],side=(y,o)=>low?[xe,y,Z-o]:[xe+sx*o,y,Z];
+ const hb=Math.hypot(b[0],b[2])||1,top=cam.el>1.15,noX=!top&&Math.abs(b[2])/hb<.26,noY=!top&&Math.abs(b[0])/hb<.26; // a side seen edge-on gets no chain
+ const add=(p,from,off,col)=>out.push({p,from,off,col});let o=IN()?450:500;const step=low?420:520,OX=low?[0,0,-1]:[0,fy,0],OY=low?[0,0,-1]:[sx,0,0];
+ const X=(a,c)=>{if(!noX)add(a.map(x=>front(x,o)),a.map(x=>[x,fy>0?d:0,Z]),OX,c);o+=step},Y=(a,c)=>{if(!noY)add(a.map(y=>side(y,o)),a.map(y=>[sx>0?XE:x0,y,Z]),OY,c);o+=step},o0=o;
+ if(all)X(g.xs,R);if(!IN()&&g.G.length>2)X(g.G,K);X([IN()?0:g.G[0],XE],K);o=o0;if(all)Y(g.ys,R);Y([0,d],K);
+ if(cam.el<1.15){const hx=sx>0?Math.min(0,x0-oh)-500:XE+(IN()?500:ATT()?S.cs/2+1100:oh+500),hy=fy>0?d:0,v=(zs,x,y,c,fx)=>noX&&c==K?add(zs.map(z=>[sx>0?XE:x0,hy+fy*(oh+600),z]),zs.map(z=>[sx>0?XE:x0,hy,z]),[0,fy,0],c):noX?add(zs.map(z=>[x,y+fy*180,z]),zs.map(z=>[x,y,z]),[0,fy,0],c):add(zs.map(z=>[x,y,z]),zs.map(z=>[fx,y,z]),[sx>0?-1:1,0,0],c);
+  if(!IN()){v(uq(g.lv.filter(z=>!hide3.roof||z<=g.tcH+1).sort((p,q)=>p-q)),hx,hy,K,sx>0?0:XE)}else if(S.fen=='1')v([0,S.hf],hx,hy,K,sx>0?0:XE);
+  if(all){const E=eqp(g),bk=fy<0&&E.some(e=>e.b),L=E.filter(e=>e.inv&&!!e.b==bk);if(L.length&&(bk||fy>0||!g.b2b)){const e=sx>0?L.reduce((p,q)=>q.x<p.x?q:p):L.reduce((p,q)=>q.x>p.x?q:p),x=g.rx+(sx>0?e.x:e.x+e.w),y=bk?g.ry-37-e.d:g.ry+g.rw+37+e.d;v([F,...g.tiers.slice(0,Math.max(...L.filter(q=>q.x==e.x).map(q=>q.t))+1).flatMap(t=>[F+t,F+t+S.ih])],x-sx*180,y,R,x)}}}
+ return out}
+function dims3(x,W,H,k){const D=V3.dm;if(!D?.length)return;const B=[],hit=q=>B.some(b=>q[0]<b[2]&&q[2]>b[0]&&q[1]<b[3]&&q[3]>b[1]),T=[];x.lineJoin='round';x.textAlign='center';x.textBaseline='middle';x.font=`700 ${13*k}px Anuphan,Tahoma,sans-serif`;
+ for(const c of D){const q=c.p.map(V3.P),f=c.from.map(V3.P);if([...q,...f].some(p=>!p))continue;const a=q[0],z=q.at(-1),n=Math.hypot(z[0]-a[0],z[1]-a[1]);if(n<34*k)continue;const ux=(z[0]-a[0])/n,uy=(z[1]-a[1])/n,o=V3.P(c.p[0].map((v,i)=>v+c.off[i]*100))||a;let nx=-uy,ny=ux;if((o[0]-a[0])*nx+(o[1]-a[1])*ny<0){nx=-nx;ny=-ny}
+  const ln=(w,col)=>{x.strokeStyle=col;x.lineWidth=w*k;x.beginPath();q.forEach((p,i)=>{x.moveTo(...f[i]);x.lineTo(...p)});x.moveTo(...a);x.lineTo(...z);const t=4.5*k,tx=(ux-nx)*t*.8,ty=(uy-ny)*t*.8;q.forEach(p=>{x.moveTo(p[0]-tx,p[1]-ty);x.lineTo(p[0]+tx,p[1]+ty)});x.stroke()};ln(3.6,'rgba(255,255,255,.75)');ln(1.3,c.col);
+  for(let i=1;i<q.length;i++){const s=String(Math.round(Math.hypot(...c.p[i].map((v,j)=>v-c.p[i-1][j])))),w=x.measureText(s).width/2+3*k,h=8.5*k,mx=(q[i][0]+q[i-1][0])/2,my=(q[i][1]+q[i-1][1])/2;T.push({s,w,h,mx,my,nx,ny,col:c.col,l:Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1])})}}
+ // widest gaps get their place first; crowded numbers step outward with a leader
+ T.sort((a,b)=>b.l-a.l).forEach(t=>{let c;for(let i=0;i<9;i++){const m=[0,17,-17,34,-34,51,-51,68,85][i]*k,X=t.mx+t.nx*m,Y=t.my+t.ny*m,q=[X-t.w,Y-t.h,X+t.w,Y+t.h];if(q[0]<0||q[1]<0||q[2]>W||q[3]>H||hit(q))continue;c=[X,Y,m];B.push(q);break}if(!c)return;
+  if(c[2]){x.strokeStyle=t.col;x.lineWidth=k*.8;x.beginPath();x.moveTo(t.mx,t.my);x.lineTo(c[0],c[1]);x.stroke()}t.c=c});
+ T.forEach(t=>{if(!t.c)return;x.fillStyle='rgba(255,255,255,.93)';x.fillRect(t.c[0]-t.w,t.c[1]-t.h,2*t.w,2*t.h);x.fillStyle=t.col;x.fillText(t.s,t.c[0],t.c[1]+k)})}
+function render3(W,H,to){if(!V3?.c)return;const{gl}=V3,cv=$('c3');if(!W){const r=Math.min(2,devicePixelRatio||1);W=Math.round(cv.clientWidth*r);H=Math.round(cv.clientHeight*r)}if(!W||!H)return;if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
  const{b,r,u}=basis3(),A=W/H,f=1/Math.tan(.3),c=[V3.c[0]+cam.tx,V3.c[2]+cam.ty,V3.c[1]+cam.tz],dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
  // distance and lens shift that centre the whole model in the frame, with a small margin
  const lo=[...V3.lo],hi=V3.hi,q8=[];if(!hide3.under&&!IN())lo[2]=-FD()-S.fh-2000;for(let i=0;i<8;i++){const p=[0,2,1].map(j=>((i>>j&1)?hi[j]:lo[j])-V3.c[j]);q8.push([dot(p,r)*f/A,dot(p,u)*f,dot(p,b)])}
+ V3.dm=chains3(V3.g);V3.dm.forEach(c=>[c.p[0],c.p.at(-1)].forEach(z=>{const p=[z[0]-V3.c[0],z[2]-V3.c[2],z[1]-V3.c[1]];q8.push([dot(p,r)*f/A,dot(p,u)*f,dot(p,b)])}));
  let D=V3.r*4,sx=0,sy=0;for(let k=0;k<14;k++){const q=q8.map(p=>[p[0]/Math.max(1,D-p[2]),p[1]/Math.max(1,D-p[2])]),x=q.map(p=>p[0]),y=q.map(p=>p[1]),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);sx=-(x0+x1)/2;sy=-(y0+y1)/2;const g=Math.max(x1-x0,y1-y0)/1.84,m=Math.max(...q8.map(p=>p[2]));D=m+(D-m)*g;D=Math.max(D,m+500)}
  D=V3.D=D/cam.z;sx/=cam.z;sy/=cam.z;
  const e=c.map((v,i)=>v+b[i]*D),n=Math.max(80,D-V3.r*1.9-5e3-Math.hypot(cam.tx,cam.ty,cam.tz)),F=D+V3.r*3+2e4+Math.hypot(cam.tx,cam.ty,cam.tz),z=(F+n)/(n-F),w=2*F*n/(n-F),R=[r,u,b].map(q=>[...q,-dot(q,e)]),M=[];for(let j=0;j<4;j++)M.push(R[0][j]*f/A-sx*R[2][j],R[1][j]*f-sy*R[2][j],R[2][j]*z+(j==3?w:0),-R[2][j]);
@@ -565,9 +587,11 @@ function render3(W,H){if(!V3?.c)return;const{gl}=V3,cv=$('c3');if(!W){const r=Ma
  const on=['main',...(hide3.roof?[]:['roof']),...(hide3.wall?[]:['wall']),...(hide3.under?['soil']:['under'])];
  gl.uniform1f(V3.k,0);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);on.forEach(k=>go('t'+k,gl.TRIANGLES));gl.disable(gl.POLYGON_OFFSET_FILL);on.forEach(k=>go('l'+k,gl.LINES));
  gl.uniform1f(V3.k,1);V3.tex.forEach((t,i)=>{gl.bindTexture(gl.TEXTURE_2D,t);go('x',gl.TRIANGLES,i*6,6)});
- if(!hide3.wall){gl.uniform1f(V3.k,2);gl.bindTexture(gl.TEXTURE_2D,V3.mesh);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);go('tmesh',gl.TRIANGLES);gl.depthMask(true);gl.disable(gl.BLEND)}}
+ if(!hide3.wall){gl.uniform1f(V3.k,2);gl.bindTexture(gl.TEXTURE_2D,V3.mesh);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);go('tmesh',gl.TRIANGLES);gl.depthMask(true);gl.disable(gl.BLEND)}
+ V3.P=p=>{const v=[p[0]-e[0],p[2]-e[1],p[1]-e[2]],w=-dot(v,b);return w<n?null:[(dot(v,r)*f/A/w+sx+1)*W/2,(1-dot(v,u)*f/w-sy)*H/2]};
+ const o=to||$('d3');if(!to&&(o.width!=W||o.height!=H)){o.width=W;o.height=H}const x=o.getContext('2d');x.clearRect(0,0,W,H);if(to)x.drawImage(cv,0,0);dims3(x,W,H,W/cv.clientWidth*(cv.clientWidth<520?.8:1))}
 function show3(){$('sheet').hidden=$('view').hidden=D3;$('box3').hidden=!D3;$('m2').setAttribute('aria-pressed',!D3);$('m3').setAttribute('aria-pressed',D3);$('no3').hidden=true;$('dxf').hidden=$('svg').hidden=D3;
- if(D3){build3(Q.g);if(!V3){$('no3').hidden=false;$('c3').hidden=true}document.querySelectorAll('[data-h3]').forEach(b=>{b.setAttribute('aria-pressed',!hide3[b.dataset.h3]);b.hidden=IN()&&b.dataset.h3!='wall'||IN()&&S.fen!='1'});
+ if(D3){build3(Q.g);if(!V3){$('no3').hidden=false;$('w3').hidden=true}document.querySelectorAll('[data-h3]').forEach(b=>{b.setAttribute('aria-pressed',!hide3[b.dataset.h3]);b.hidden=IN()&&b.dataset.h3!='wall'||IN()&&S.fen!='1'});
   $('hint').textContent='ลากเพื่อหมุน เลื่อนล้อเมาส์หรือใช้สองนิ้วเพื่อซูม คลิกขวาค้างแล้วลากเพื่อเลื่อนภาพ ขนาดตรงกับแบบ 2D ส่วนรูปทรงเครื่องและตู้เป็นแบบย่อ'}}
 const zoom3=k=>{cam.z=Math.max(.35,Math.min(12,cam.z*k));paint3()},turn3=(x,y)=>{cam.az-=x;cam.el=Math.max(-.1,Math.min(1.55,cam.el+y));paint3()},pan3=(x,y)=>{const{r,u}=basis3(),k=2*V3.D*Math.tan(.3)/$('c3').clientHeight;['tx','ty','tz'].forEach((a,i)=>cam[a]=Math.max(-3*V3.r,Math.min(3*V3.r,cam[a]-r[i]*x*k+u[i]*y*k)));paint3()};
 $('m2').onclick=()=>{if(D3){D3=false;draw()}};$('m3').onclick=()=>{if(!D3){D3=true;draw()}};
@@ -577,9 +601,9 @@ $('m2').onclick=()=>{if(D3){D3=false;draw()}};$('m3').onclick=()=>{if(!D3){D3=tr
  cv.onpointerup=cv.onpointercancel=e=>P.delete(e.pointerId);cv.addEventListener('wheel',e=>{e.preventDefault();zoom3(Math.exp(-e.deltaY*(e.deltaMode?.04:.0012)))},{passive:false});
  cv.onkeydown=e=>{const t={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(t)turn3(...t);else if(/^[+=]$/.test(e.key))zoom3(1.2);else if(e.key=='-')zoom3(1/1.2);else return;e.preventDefault()};
  cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{V3=null;if(D3)build3(Q.g)});new ResizeObserver(paint3).observe(cv)}
-$('box3').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v3){const[a,l]=VIEW3[b.dataset.v3];Object.assign(cam,{az:a,el:l,z:1,tx:0,ty:0,tz:0});paint3()}else if(b.dataset.h3){hide3[b.dataset.h3]^=1;b.setAttribute('aria-pressed',!hide3[b.dataset.h3]);paint3()}};
+$('box3').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.dm){dim3=b.dataset.dm;$('box3').querySelectorAll('[data-dm]').forEach(q=>q.setAttribute('aria-pressed',q==b));paint3()}else if(b.dataset.v3){const[a,l]=VIEW3[b.dataset.v3];Object.assign(cam,{az:a,el:l,z:1,tx:0,ty:0,tz:0});paint3()}else if(b.dataset.h3){hide3[b.dataset.h3]^=1;b.setAttribute('aria-pressed',!hide3[b.dataset.h3]);paint3()}};
 document.fonts?.ready.then(()=>{if(V3){V3.cache.forEach(t=>V3.gl.deleteTexture(t));V3.cache.clear();if(D3)build3(Q.g)}});
-$('png').onclick=()=>{if(!V3)return;const c=$('c3'),W=2400,H=Math.round(W*c.clientHeight/c.clientWidth),h=Math.min(H,2400);render3(Math.round(W*h/H),h);c.toBlob(b=>{render3();b?out('inverter-room-3d.png',b,'image/png'):say('สร้างภาพไม่ได้ ลองใหม่อีกครั้ง')},'image/png')};
+$('png').onclick=()=>{if(!D3){D3=true;draw()}if(!V3)return say('เบราว์เซอร์นี้แสดงภาพ 3D ไม่ได้');const c=$('c3'),W=2400,H=Math.round(W*c.clientHeight/c.clientWidth),h=Math.min(H,2400),o=document.createElement('canvas');o.width=Math.round(W*h/H);o.height=h;render3(o.width,h,o);render3();o.toBlob(b=>b?out('inverter-room-3d.png',b,'image/png'):say('สร้างภาพไม่ได้ ลองใหม่อีกครั้ง'),'image/png')};
 const boot=d=>{if(d?.S){S=clean(d.S);hist=Array.isArray(d.hist)?d.hist:[]}sync();draw()};
 boot();window.claude?.hot?.ready?.(boot);
 }</script></body></html>
