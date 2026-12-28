@@ -21,6 +21,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{
 :focus-visible{outline:3px solid #2d7ff0;outline-offset:2px}
 .file:focus-within{outline:3px solid #2d7ff0}.file input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;padding-block:20px 40px}
+.pri{background:var(--clay)!important;color:#fff!important;border-color:var(--clay)!important;font-weight:700}#msg:empty{display:none}#msg{margin:0 0 12px}#cp{border:2px solid var(--clay);border-radius:6px;padding:12px;margin-bottom:12px}#cp p{margin:0 0 10px}#cp a{color:var(--link);font-weight:700}#cpt{flex:1;align-self:center}#cpv{width:100%;height:120px;font:12px/1.35 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .sheet{background:#fff;border:1px solid var(--line);overflow-x:auto}
 .sheet svg{display:block;width:100%;height:auto;max-height:70vh}
@@ -43,9 +44,12 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 8px;
 <header><div class="wrap"><h1>โปรแกรมเขียนแบบห้องอินเวอร์เตอร์</h1></div></header>
 <div class="modes"><section id="setup" class="wrap" aria-label="รูปแบบการติดตั้ง"></section></div>
 <main class="wrap" id="main"><section>
-<div class="bar"><select id="view" aria-label="เลือกแผ่นแบบ" style="width:auto;max-width:100%"></select><button id="zo" aria-label="ย่อ">−</button><button id="zi" aria-label="ขยาย">+</button><button id="undo">ย้อนกลับ</button><button id="pdf">บันทึก PDF A3</button><button id="dxfa">CAD ทุกแผ่น (DXF)</button><button id="dxf">CAD แผ่นนี้ (DXF)</button><button id="svg">บันทึก SVG</button></div>
+<div class="bar"><select id="view" aria-label="เลือกแผ่นแบบ" style="width:auto;max-width:100%"></select><button id="zo" aria-label="ย่อ">−</button><button id="zi" aria-label="ขยาย">+</button><button id="undo">ย้อนกลับ</button></div>
+<div class="bar"><button id="pdf" class="pri">ดาวน์โหลด PDF</button><button id="dxfa" class="pri">ดาวน์โหลด DXF ทุกแผ่น</button><button id="dxf">DXF แผ่นนี้</button><button id="cpd">คัดลอก DXF เป็นข้อความ</button><button id="svg">SVG</button></div>
+<p id="msg" role="status"></p>
+<div id="cp" hidden><div class="bar"><b id="cpt"></b><button id="cpx">ปิด</button></div><p id="cpw"><a href="https://chuenkamonthitas-del.github.io/inverter-room/" target="_blank" rel="noopener">เปิดโปรแกรมบนเว็บ</a> เพื่อดาวน์โหลดไฟล์ทุกแบบโดยตรง</p><div id="cpb"><p>หรือกดคัดลอกทั้งหมด เปิด Notepad แล้ววาง (Ctrl+V) จากนั้นกด Save As เลือก Save as type เป็น All files และตั้งชื่อ <b id="cpn"></b></p><div class="bar"><button id="cpa" class="pri">คัดลอกทั้งหมด</button></div><textarea id="cpv" readonly spellcheck="false" aria-label="เนื้อหาไฟล์"></textarea></div></div>
 <div class="sheet a3" id="sheet"></div>
-<p class="note" id="hint"></p><p id="msg" role="status"></p>
+<p class="note" id="hint"></p>
 <div id="kpi"></div><h2>ผลตรวจแบบ</h2><ul id="chk"></ul>
 </section><section id="form" aria-label="ข้อมูลออกแบบ"></section></main>
 <div class="low" id="low"><div class="wrap"><h2>รายการวัสดุหลัก</h2><table><thead><tr><th>รายการ</th><th>รายละเอียด</th><th>จำนวน</th></tr></thead><tbody id="bom"></tbody></table>
@@ -408,14 +412,14 @@ function toDXF({q,k,cut,ks}){if(!cut)q=hideDXF(q);let ls;const o=[],a=(...x)=>{f
  a(0,'ENDSEC',0,'EOF');return o.join('\r\n')+'\r\n'}
 
 /* ---------- output ---------- */
-let zoom=1,Q;
+const HOST=!!window.claude?.use;let DLP,zoom=1,Q;
 function draw(){const wait=!S.site;$('setup').parentNode.hidden=!wait;$('main').hidden=$('low').hidden=wait;
  document.querySelectorAll('[data-site]').forEach(e=>e.hidden=!({mdb:MD(),sp:S.sp=='1',rt:S.rt=='1',eq:FB()||MD()||S.sp=='1'||S.rt=='1',one:S.arr!='stack',shed:!IN()&&S.rf=='shed',fbx:FB(),up:!IN()&&!GR(),gr:GR(),in:IN(),out:!IN()})[e.dataset.site]);document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]==b.dataset.v));$('src').textContent=S.mdl?MDL[S.mdl].ok+' (มม.) '+(MDL[S.mdl].no.length>1?'ระยะอื่นเป็นค่าเริ่มต้น ให้แก้ตามคู่มือ':''):'ใส่ขนาดเครื่องและระยะเว้นจากคู่มือในหัวข้อด้านข้าง';
  if(wait){try{localStorage.setItem('solar-v1',JSON.stringify(S))}catch{}window.claude?.hot?.snapshot?.(()=>({S,hist:hist.slice(-20)}));return}
  S.sh=Math.min(S.sh,shl().length-1);const R0=['nb','bl','dp','ch'],was=R0.map(k=>S[k]).join();Q=stQty();if(S.sz!='1'&&was!=R0.map(k=>S[k]).join())say(`ขยายห้องเป็น ${nf(Q.g.L0/1000,2)} × ${nf(S.dp/1000,2)} ม.${IN()?'':` หัวเสาสูง ${nf(S.ch/1000,2)} ม.`} เพราะขนาดที่กำหนดเล็กกว่าที่อุปกรณ์และระยะเว้นต้องใช้`);cur=sheet(S.sh,Q.g);$('sheet').innerHTML=toSVG(cur);for(const k of R0)if($(k)!=document.activeElement)$(k).value=S[k],$(k).setAttribute('aria-invalid','false');for(const k of['nb','bl','dp','ch'])$(k).disabled=S.sz=='1';const sv=$('sheet').firstChild;if(zoom!=1)sv.style.cssText=`width:${zoom*100}%;min-width:${zoom*760}px;max-height:none`;
  $('undo').disabled=!hist.length;$('zo').disabled=zoom<=1;$('zi').disabled=zoom>=4;
  const vk=S.site;if($('view').dataset.m!=vk){$('view').dataset.m=vk;$('view').innerHTML=shl().map((n,j)=>`${j+1}. ${NMT[n]}`).map((n,j)=>`<option value="${j}">${n}</option>`).join('')}$('view').value=S.sh;
- $('hint').textContent='แบบอยู่ในกรอบ A3 มาตราส่วนเลือกให้อัตโนมัติ กด + เพื่อขยาย ตู้ที่อยู่หน้ารอยตัดแสดงเป็นเส้นประ PDF จะรวมทุกแผ่น ส่วนไฟล์ CAD (DXF) เป็นหน่วยมิลลิเมตรจริง เปิดใน AutoCAD แล้วบันทึกเป็น DWG ได้';
+ $('hint').textContent='แบบอยู่ในกรอบ A3 มาตราส่วนเลือกให้อัตโนมัติ กด + เพื่อขยาย ตู้ที่อยู่หน้ารอยตัดแสดงเป็นเส้นประ PDF จะรวมทุกแผ่น ส่วนไฟล์ CAD (DXF) เป็นหน่วยมิลลิเมตรจริง '+(HOST?'โหลดเป็น ZIP ให้แตกไฟล์ก่อน แล้ว':'')+'เปิดใน AutoCAD และบันทึกเป็น DWG ได้';
  $('kpi').innerHTML=[[`${nf(Q.g.L0/1000,2)} × ${nf(S.dp/1000,2)} ม.`,`ขนาดห้อง ${nf(Q.g.L0*S.dp/1e6,1)} ตร.ม.`],...(IN()?[[nf((Q.g.RH+S.ct)/1000,2)+' ม.','ความสูงที่ต้องการจากพื้น'],[S.ni+' เครื่อง',nf(S.ni*S.kw)+' kW รวม'],[nf(Q.g.side)+' มม.','หน้าเครื่องถึงผนังหรือตู้']]:[['+'+nf(Q.g.ridge/1000,2)+' ม.',Q.g.shed?'ระดับหลังคาด้านสูง':'ระดับสันหลังคา'],[nf(Q.tot,1)+' ลบ.ม.','คอนกรีตรวม ไม่เผื่อเสีย'],[Q.g.nf+' ต้น','เสาเข็มและฐานราก']])].map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
  $('chk').innerHTML=stChecks().map(([k,t])=>`<li><b class="${k}">${{ok:'ผ่าน',warn:'ควรตรวจ',bad:'ต้องแก้'}[k]}</b><span>${esc(t)}</span></li>`).join('');
  $('bom').innerHTML=Q.rows.map(r=>'<tr>'+r.map(x=>`<td>${esc(x)}</td>`).join('')+'</tr>').join('');
@@ -439,8 +443,16 @@ $('reset').onclick=()=>{push();S={...clean(),site:S.site};sync();draw();say('ค
 function zip(name,text){const E=new TextEncoder,n=E.encode(name),d=E.encode(text);let c=-1;for(const b of d){c^=b;for(let i=0;i<8;i++)c=c>>>1^(c&1?0xEDB88320:0)}c=(c^-1)>>>0;
  const t=new Date,tm=t.getHours()<<11|t.getMinutes()<<5|t.getSeconds()>>1,dt=t.getFullYear()-1980<<9|t.getMonth()+1<<5|t.getDate(),mk=(len,f)=>{const v=new DataView(new ArrayBuffer(len));let o=0;f((x,z)=>{z==4?v.setUint32(o,x,true):v.setUint16(o,x,true);o+=z});return v},com=w=>{w(20,2);w(0,2);w(0,2);w(tm,2);w(dt,2);w(c,4);w(d.length,4);w(d.length,4);w(n.length,2);w(0,2)};
  const h=mk(30,w=>{w(0x04034b50,4);com(w)}),e=mk(46,w=>{w(0x02014b50,4);w(20,2);com(w);w(0,2);w(0,2);w(0,2);w(0,4);w(0,4)}),z=mk(22,w=>{w(0x06054b50,4);w(0,2);w(0,2);w(1,2);w(1,2);w(46+n.length,4);w(30+n.length+d.length,4);w(0,2)});return new Blob([h,n,d,e,n,z],{type:'application/zip'})}
-const cad=(name,text)=>!window.claude?.use?out(name+'.dxf',text,'application/dxf'):out(name+'-CAD.zip',zip(name+'.dxf',text),'application/zip','แตกไฟล์ ZIP ก่อน แล้วเปิดไฟล์ .dxf ด้วย AutoCAD');
-async function out(filename,data,type,tip=''){try{if(window.claude?.use){const d=await claude.use('downloads');if(!d)return say('หน้านี้บันทึกไฟล์ไม่ได้ในมุมมองปัจจุบัน');await d.save({filename,data:new Blob([data],{type})})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}say('ส่งไฟล์ '+filename+' แล้ว '+tip)}catch(e){say({declined:'ยกเลิกการบันทึกไฟล์แล้ว',rate_limited:'มีหน้าต่างบันทึกเปิดค้างอยู่ หรือกดถี่เกินไป รอสักครู่แล้วลองใหม่',host_unavailable:'แอปนี้บันทึกไฟล์ไม่ได้ ให้เปิดหน้านี้ในเบราว์เซอร์บนคอมพิวเตอร์'}[e?.code]||'บันทึกไฟล์ '+filename+' ไม่ได้ ('+(e?.code||e?.message||'ไม่ทราบสาเหตุ')+')')}}
+const cad=(name,text)=>HOST?out(name+'-CAD.zip',zip(name+'.dxf',text),'application/zip','แตกไฟล์ ZIP ก่อน แล้วเปิดไฟล์ .dxf ด้วย AutoCAD',[name+'.dxf',text]):out(name+'.dxf',text,'application/dxf');
+// inside Claude only the owner's side can save; everyone else gets the web address and, for text files, a copy box
+let DL=null,cpText='';if(HOST)DLP=claude.use('downloads').then(d=>DL=d,()=>null);
+const showCopy=(t,f)=>{$('cpt').textContent=t;$('cpw').hidden=!HOST;$('cpb').hidden=!f;cpText=f?f[1]:'';$('cpn').textContent=f?f[0]:'';$('cpv').value=cpText;$('cp').hidden=false;$('cp').scrollIntoView({block:'nearest'})};
+$('cpx').onclick=()=>{$('cp').hidden=true;$('cpv').value=cpText=''};
+$('cpa').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(cpText);ok=true}catch{$('cpv').focus();$('cpv').select();try{ok=document.execCommand('copy')}catch{}}say(ok?'คัดลอกแล้ว วางใน Notepad แล้ว Save As เป็น '+$('cpn').textContent:'เลือกข้อความไว้แล้ว กด Ctrl+C เพื่อคัดลอก')};
+$('cpd').onclick=()=>{say('');showCopy('คัดลอก DXF ทุกแผ่น',['inverter-room-all.dxf',allDXF()])};
+async function out(filename,data,type,tip='',alt){const text=alt||(typeof data=='string'?[filename,data]:null);$('cp').hidden=true;say('');
+ try{if(HOST){const d=DL||await Promise.race([DLP,new Promise(r=>setTimeout(r,4000,null))]);if(!d)return showCopy('ลิงก์นี้บันทึกไฟล์ไม่ได้',text);await d.save({filename,data:new Blob([data],{type})})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}say('ส่งไฟล์ '+filename+' แล้ว '+tip)}
+ catch(e){const m={declined:'ยกเลิกการบันทึกไฟล์แล้ว',rate_limited:'มีหน้าต่างบันทึกเปิดค้างอยู่ หรือกดถี่เกินไป รอสักครู่แล้วลองใหม่'}[e?.code];if(m)say(m);else showCopy('บันทึกไฟล์ '+filename+' ไม่ได้ ('+(e?.code||e?.message||'ไม่ทราบสาเหตุ')+')',text)}}
 const nm=()=>'inverter-room-'+(S.sh+1);
 $('pdf').onclick=async()=>out('inverter-room.pdf',await toPDF(shl().map((_,i)=>sheet(i,sg()))),'application/pdf');
 $('dxfa').onclick=()=>cad('inverter-room-all',allDXF());
