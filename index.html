@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>โปรแกรมเขียนแบบห้องอินเวอร์เตอร์</title>
+<meta name="claude:search" content="Thai-language tool for drawing solar inverter rooms. Choose indoor or outdoor, inverter model, quantity, arrangement, fence or wall type and whether a PV-MDB is included; it sizes the room from clearances and draws plans, elevations, sections, structure and support details on A3 sheets with a plain border. Gives checks and a bill of materials. Exports PDF, DXF, SVG and CSV. Clay-red header, white drawing sheet. Similar to a parametric CAD drawing generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1412);--ink:light-dark(#1b1f33,#f6ebe6);--mute:light-dark(#5b5a66,#c3b0a8);--line:light-dark(#d9d3d0,#4a3832);--clay:light-dark(#b8472a,#8c3219);--link:light-dark(#a53c20,#ff9c7c);--soft:light-dark(#f8ece7,#2c1e1a);--ok:light-dark(#1c6b45,#7fd6a8);--bad:light-dark(#b00020,#ff8a96);--warn:light-dark(#855200,#f2c06b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Anuphan,"Noto Sans Thai",Thonburi,Tahoma,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding-inline:16px}
+header{background:var(--clay);color:#fff;padding-block:20px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:32px;line-height:1.2;margin:0}h2{font-size:24px;line-height:1.3;margin:0 0 12px}
+header label{flex:0 1 320px}
+button,input,select,.file{font:inherit;min-height:44px;border-radius:6px}
+input,select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+button,.file{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 14px;cursor:pointer;display:inline-flex;align-items:center}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2d7ff0;outline-offset:2px}
+.file:focus-within{outline:3px solid #2d7ff0}.file input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;padding-block:20px 40px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sheet{background:#fff;border:1px solid var(--line);overflow-x:auto}
+.sheet svg{display:block;width:100%;height:auto;max-height:70vh}
+.sheet.a3 svg{min-width:760px;max-height:none}.modes{background:var(--soft)}
+input:disabled{background:var(--soft);color:var(--mute);border-style:dashed}.pick{display:grid;gap:14px;padding-block:16px 24px}.pick h2{margin:0}.row{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end}.row>div,.row>label{flex:0 1 auto}.row label{font-size:14px}.row .mdl{flex:1 1 280px;max-width:420px}.row .qty{width:110px}
+.lab{font-size:14px;margin:0 0 4px}.seg{display:flex;flex-wrap:wrap;gap:6px}.spot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:300px;gap:4px;padding:6px;border:2px solid var(--ink);background:var(--bg)}.spot button{padding-inline:4px;text-align:center;justify-content:center;font-size:14px}.spot span{display:grid;place-items:center;font-size:13px;color:var(--mute)}.grp{display:grid;gap:14px;align-content:start;min-width:0}.grp label{font-size:14px}.grp .qty{max-width:180px}.grp .note{margin:0}.eq{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.tabs{display:grid;grid-template-columns:repeat(3,auto);border-bottom:3px solid var(--clay);margin-bottom:16px}.tabs button{border:0;border-radius:6px 6px 0 0;background:none;color:var(--mute);padding-inline:6px;font-size:15px;text-align:center;justify-content:center}.tabs button[aria-selected=true]{background:var(--clay);color:#fff;font-weight:700}.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.big button{display:block;text-align:left;padding:16px}.big svg{display:block;width:100%;height:auto;max-height:190px;margin-bottom:10px}.big b{display:block;font-size:20px}[hidden]{display:none!important}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+#kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0;border-block:2px solid var(--ink);padding-block:14px}
+#kpi b{display:block;font-size:28px;line-height:1.2}#kpi span{font-size:14px;color:var(--mute)}
+#chk{list-style:none;padding:0;margin:0}#chk li{padding:8px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:88px 1fr;gap:8px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}#chk b{font-weight:700}
+details{border-bottom:1px solid var(--line);padding-block:4px}summary{font-weight:700;padding-block:10px;cursor:pointer}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding-bottom:14px;align-items:end}.f label,header label{font-size:14px;display:block}.f .w{grid-column:1/-1}
+.low{background:var(--soft);padding-block:32px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}td:last-child,th:last-child{text-align:right;white-space:nowrap}
+#msg{min-height:1.5em;margin:0;font-size:14px;color:var(--mute)}
+@media(min-width:861px){#form{position:sticky;top:env(safe-area-inset-top,0px);max-height:100dvh;overflow-y:auto;align-self:start;padding:4px 8px 24px 4px;scrollbar-gutter:stable}}
+@media(max-width:860px){#form{order:-1}main{grid-template-columns:minmax(0,1fr)}#kpi{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header><div class="wrap"><h1>โปรแกรมเขียนแบบห้องอินเวอร์เตอร์</h1></div></header>
+<div class="modes"><section id="setup" class="wrap" aria-label="รูปแบบการติดตั้ง"></section></div>
+<main class="wrap" id="main"><section>
+<div class="bar"><select id="view" aria-label="เลือกแผ่นแบบ" style="width:auto;max-width:100%"></select><button id="zo" aria-label="ย่อ">−</button><button id="zi" aria-label="ขยาย">+</button><button id="undo">ย้อนกลับ</button><button id="pdf">บันทึก PDF A3</button><button id="dxfa">CAD ทุกแผ่น (DXF)</button><button id="dxf">CAD แผ่นนี้ (DXF)</button><button id="svg">บันทึก SVG</button></div>
+<div class="sheet a3" id="sheet"></div>
+<p class="note" id="hint"></p><p id="msg" role="status"></p>
+<div id="kpi"></div><h2>ผลตรวจแบบ</h2><ul id="chk"></ul>
+</section><section id="form" aria-label="ข้อมูลออกแบบ"></section></main>
+<div class="low" id="low"><div class="wrap"><h2>รายการวัสดุหลัก</h2><table><thead><tr><th>รายการ</th><th>รายละเอียด</th><th>จำนวน</th></tr></thead><tbody id="bom"></tbody></table>
+<div class="bar" style="margin-top:16px"><button id="csv">บันทึกรายการวัสดุ CSV</button><button id="save">บันทึกไฟล์โครงการ</button><label class="file">เปิดไฟล์โครงการ<input type="file" id="open" accept=".json,application/json"></label><button id="reset">เริ่มใหม่</button></div>
+<p class="note">ค่าตั้งต้นของอินเวอร์เตอร์ อาคาร และเหล็กเสริมเป็นตัวอย่าง ให้แก้ตาม datasheet และใบเสนอราคาจริง แบบนี้ใช้ประเมินเบื้องต้น ก่อนติดตั้งหรือยื่นขออนุญาตต้องให้วิศวกรตรวจโครงสร้าง ระบบไฟฟ้า และรับรองแบบ</p></div></div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=(x,d=0)=>isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'-';
+const LAY={ROOF:['#8c3219',1],SETBACK:['#8c3219',8],PANEL:['#1b2a55',5],LABEL:['#ffffff',7],DIM:['#444444',3],TEXT:['#1b1f33',7],DC:['#c01f2e',1],AC:['#1450b8',5],EQUIP:['#1b1f33',7]};
+const L=(y,a,b,c,d)=>({t:'l',y,p:[a,b,c,d]}),T=(y,a,b,h,en,o={})=>({t:'t',y,p:[a,b],h,en,...o}),R=(y,a,b,w,h,o={})=>({t:'r',y,p:[a,b,w,h],...o});
+/* ---------- inverter station: every sheet is an A3 frame drawn in real mm at scale 1:k ---------- */
+const SG=[['ขนาดห้อง',[['sz','วิธีกำหนดขนาด',[['1','คำนวณจากระยะเว้น'],['0','กำหนดเอง (ไม่เล็กกว่าที่ต้องใช้)']]],['nb','จำนวนช่วงเสา',1,12],['bl','ระยะเสาตามยาว (มม.)',1500,6000],['dp','ความลึกห้อง (มม.)',1500,14000],['ch','พื้นถึงหัวเสา (มม.)',2200,10000,'out'],['hf','ความสูงรั้ว (มม.)',1200,4000,'in'],['bc','ความสูงใต้ฝ้าอาคาร (มม.)',2200,12000,'in']]],
+['ขนาดเครื่องและระยะเว้นตามคู่มือ',[['iw','เครื่องกว้าง (มม.)',300,1600],['ih','เครื่องสูง (มม.)',300,1300],['it','เครื่องหนา (มม.)',100,700],['kw','กำลัง AC ต่อเครื่อง (kW)',1,500],['ig','ระหว่างเครื่อง (มม.)',0,2000],['ce','ข้างเครื่องถึงผนัง (มม.)',0,2000],['cl','ด้านหน้า (มม.)',300,2500],['ck','หลังชนหลัง อย่างน้อย (มม.)',100,2000],['cw','หลังเครื่องถึงผนัง อย่างน้อย (มม.)',50,2000],['ct','เหนือเครื่อง (มม.)',0,2000],['cb','ใต้เครื่อง (มม.)',0,1500],['cv','บนกับล่าง (มม.)',0,2000],['zt','หลังเครื่องสูงจากพื้น (มม.)',1200,3000,'one']]],
+['รางเคเบิลหลังขาตั้ง',[['tw','ความกว้างราง',[['0','ตามจำนวนเครื่อง'],...[100,150,200,300,400,500,600,700,800,900].map(w=>[String(w),w+' มม.'])]],['tr','รางต่อเครื่อง รวมทุกชั้น (มม.)',50,600]]],
+['ขนาดตู้ DC fuse box',[['fw2','กว้าง (มม.)',200,1200],['fh2','สูง (มม.)',200,900],['fd2','ลึก (มม.)',100,400],['ft','หลังตู้สูงจากพื้น (มม.)',600,1800]],'fbx'],
+['ขนาดตู้ PV-MDB',[['mw','กว้าง (มม.)',400,4000],['md','ลึก (มม.)',300,1500],['mh','สูง (มม.)',800,2600]],'mdb'],
+['ขนาดตู้ Service panel',[['vw','กว้าง (มม.)',300,1200],['vt','ลึก (มม.)',150,900],['vh','สูง (มม.)',400,2000]],'sp'],['ขนาดตู้ RTU',[['uw','กว้าง (มม.)',300,1200],['ut','ลึก (มม.)',150,900],['uh','สูง (มม.)',300,1100]],'rt'],
+['อาคาร',[['sw','กว้างบันได (มม.)',800,2500,'up'],['ld','ชานพักลึก (มม.)',800,2500,'up'],['fl','ระดับพื้นห้อง (มม.)',600,4000,'up'],['fg','พื้นห้องสูงจากดิน (มม.)',50,200,'gr'],['oh','ชายคายื่น (มม.)',0,2000]],'out'],
+['โครงสร้าง',[['cs','เสา คสล. (มม.)',150,600],['bw','คานกว้าง (มม.)',150,500],['bh','คานลึก (มม.)',250,900],['ts','พื้นหนา (มม.)',100,300],['fw','ฐานรากกว้าง (มม.)',400,2500],['fh','ฐานรากหนา (มม.)',250,1000],['fd','ดินเหนือฐานราก (มม.)',0,2500],['pz','เสาเข็ม (มม.)',150,500],['pc','เข็มรับได้ (ตัน/ต้น)',1,100],['ll','น้ำหนักจรและอุปกรณ์ (กก./ตร.ม.)',100,2000],['r1','เหล็กฐานราก',''],['r2','เหล็กปลอกฐานราก',''],['r3','เหล็กแกนเสา',''],['r4','เหล็กปลอกเสา',''],['r5','เหล็กบนและล่างคาน',''],['r6','เหล็กปลอกคาน',''],['r7','เหล็กพื้น บนและล่าง',''],['cc','คอนกรีต (ksc)',150,500]],'out']];
+const SDEF={dv:13,sh:0,nb:2,bl:3000,dp:3500,sw:1200,ld:1200,fl:2150,ch:3000,oh:1200,rs:15,ni:3,iw:1048,ih:732,it:395,ig:800,ce:600,ck:550,cw:600,ct:200,cb:600,cv:600,kw:300,sz:'1',hf:2400,bc:4000,site:'',arr:'b2b',fen:'1',att:'free',wal:'mesh',mdl:'h330',mdb:'1',mw:1400,md:900,mh:2200,sp:'1',cl:1000,cs:250,bw:250,bh:400,ts:150,fw:700,fh:500,fd:500,pz:220,pc:10,ll:400,cc:240,r1:'5-DB16 EACH WAY',r2:'RB9 @0.20 m',r3:'4-DB16',r4:'RB9 @0.25 m',r5:'2-DB16',r6:'RB9 @0.20 m',r7:'DB12 @0.30 m',bs:'up',fg:150,mp:'rm',pp:'K',zt:2500,fb:'1',fw2:600,fh2:500,fd2:165,ft:1100,tw:'0',tr:180,rf:'gab',hs:'f',vw:800,vt:300,vh:1200,uw:750,ut:600,uh:850,rt:'0',rp:'K'};
+Object.assign(LAY,{GRID:['#777777',8],CONC:['#222222',7],STEEL:['#1f4fa0',4],MESH:['#a5a5a5',8],SOIL:['#8a6a4a',34],FRAME:['#111111',7],EQ:['#a32a12',1]});
+// src: values confirmed from the maker's manual or the sample drawing; every other clearance is only a starting value
+const MDL={h330:{n:'Huawei SUN2000-330KTL-H1',f:'h',v:{iw:1048,ih:732,it:395,kw:300,ig:800,ce:600,cl:1000,ck:550,cw:600,ct:200,cb:600,cv:600},ok:'คู่มือที่คุณส่งมา: ข้าง 600 บน 200 ล่าง 600 หน้า 1,000 หลัง 400 ระหว่างเครื่อง 800 ส่วนหลังชนหลัง 550 และหลังถึงผนัง 600 ใช้ตามแบบตัวอย่างของคุณ ซึ่งไม่น้อยกว่า 400',no:['cv'],b2:'คู่มือ Huawei รุ่นนี้ไม่แนะนำให้ติดตั้งหลังชนหลัง ถ้าจำเป็นต้องทำแผ่นกั้นแยกลมเข้าออก',wl:1,lo:730},
+h150:{n:'Huawei SUN5000-150K-MG0',f:'h',rz:[481,255],v:{iw:1000,ih:710,it:395,kw:150,ig:900,ce:600,cl:1000,ck:600,cw:600,ct:200,cb:600,cv:600},ok:'คู่มือที่คุณส่งมา: ข้าง 600 บน 200 ล่าง 600 หน้า 1,000 ระหว่างเครื่อง 900 คู่มือหน้านี้ไม่ได้ระบุระยะด้านหลัง',no:['ck','cw','cv'],st:'คู่มือ Huawei รุ่นนี้ระบุว่าไม่แนะนำให้ติดตั้งบนล่าง',lo:730},
+h115:{n:'Huawei SUN2000-100/110/115KTL-M2',f:'h',v:{iw:1035,ih:700,it:365,kw:115,ig:600,ce:600,cl:1000,ck:600,cw:600,ct:500,cb:600,cv:600},ok:'ขนาดเครื่องและระยะใต้เครื่อง 600 มาจากข้อความในคู่มือที่ค้นเจอ',no:['ig','ce','cl','ck','cw','ct','cv'],st:'คู่มือ Huawei รุ่นนี้ระบุว่าไม่แนะนำให้ติดตั้งบนล่าง'},
+s150:{n:'Sungrow SG150CX',f:'c',v:{iw:1025,ih:795,it:360,kw:150,ig:800,ce:600,cl:1000,ck:600,cw:600,ct:600,cb:600,cv:600},ok:'คู่มือที่คุณส่งมา: ข้าง 600 บน 600 ล่าง 600 หน้า 1,000 ระหว่างเครื่อง 800 หน้าที่ส่งมาไม่ได้ระบุระยะด้านหลัง',no:['ck','cw','cv']},
+s125:{n:'Sungrow SG125CX-P2',f:'s',v:{iw:1020,ih:795,it:360,kw:125,ig:800,ce:600,cl:1000,ck:600,cw:600,ct:600,cb:600,cv:600},ok:'ขนาดเครื่องและกำลังมาจาก datasheet ที่คุณส่งมา ระยะหลังชนหลัง 600 มาจากข้อความในคู่มือที่ค้นเจอ ระยะรอบเครื่องยืมจากคู่มือ SG150CX ซึ่งตัวเครื่องขนาดใกล้กัน',no:['ig','ce','cl','cw','ct','cb','cv']},
+s50:{n:'Sungrow SG25/30/33/36/40/50CX-P2',f:'p',v:{iw:645,ih:575,it:245,kw:50,ig:600,ce:600,cl:1000,ck:200,cw:600,ct:500,cb:650,cv:650},ok:'คู่มือที่คุณส่งมา: ข้าง 600 บน 500 ล่าง 650 ระหว่างเครื่อง 600 หลังชนหลัง 200 กำลังตั้งไว้ที่ 50 kW ถ้าใช้รุ่นเล็กกว่าให้แก้ช่องกำลัง',no:['cl','cw','cv']},
+s320:{n:'Sungrow SG320HX-20',f:'x',v:{iw:1148,ih:779,it:371,kw:320,ig:600,ce:600,cl:1000,ck:600,cw:700,ct:500,cb:600,cv:600},ok:'ขนาดเครื่องและกำลัง 320 kVA ที่ 40°C มาจาก datasheet ที่คุณส่งมา',no:['ig','ce','cl','ck','cw','ct','cb','cv']},
+s350:{n:'Sungrow SG350HX',f:'x',v:{iw:1136,ih:870,it:361,kw:320,ig:600,ce:600,cl:1000,ck:600,cw:700,ct:500,cb:600,cv:600},ok:'ระยะหลังชนหลัง 600 และหลังถึงผนัง 700 มาจากข้อความในคู่มือที่ค้นเจอ',no:['iw','ih','it','kw','ig','ce','cl','ct','cb','cv']}};
+const MD=()=>S.mdb=='1',CH=[['arr','การจัดวาง',[['b2b','หน้าหลัง'],['stack','บนล่าง'],['row','เรียงแถวเดียว']]],['fb','DC fuse box ใต้เครื่อง',[['1','ใส่'],['0','ไม่ใส่']],'one'],['bs','พื้นห้อง',[['up','ยกพื้น มีบันได'],['gr','ตั้งพื้น บนดิน']],'out'],['fen','รั้วกั้นห้อง',[['1','มีรั้ว'],['0','ไม่มีรั้ว']],'in'],['att','ตำแหน่งอาคาร',[['free','ตั้งโดด ผนัง 4 ด้าน'],['bld','ชิดอาคารลูกค้า ผนัง 3 ด้าน']],'out'],['wal','ชนิดผนัง',[['mesh','เชนลิงค์'],['iso','ISOwall']],'out'],['rf','หลังคา',[['gab','จั่ว'],['shed','เพิงหมาแหงน']],'out'],['hs','ด้านสูงของหลังคา',[['f','ด้านหน้าเครื่อง'],['b','ด้านหลังเครื่อง']],'shed'],['mdb','ตู้ PV-MDB ในห้อง',[['1','ใส่'],['0','ไม่ใส่']]],['sp','ตู้ Service panel',[['1','ใส่'],['0','ไม่ใส่']]],['rt','ตู้ RTU',[['1','ใส่'],['0','ไม่ใส่']]]];
+const FB=()=>S.fb=='1'&&S.arr!='stack',GR=()=>!IN()&&S.bs=='gr',SW=()=>IN()||GR()?0:S.sw,LD=()=>GR()?1200:S.ld,FL=()=>GR()?S.fg:S.fl,FD=()=>GR()?Math.max(S.fd,S.bh-S.fg+100):S.fd;
+// cabinet spots: first letter is the wall (l r t b), second the place along it; K = on the inverter support
+const SPOT=[['lt','ซ้ายบน'],['t','บน'],['rt','ขวาบน'],['lm','ซ้าย'],['K','บนขาตั้ง'],['rm','ขวา'],['','ประตู'],['b','ล่าง'],['rb','ขวาล่าง']];
+const IN=()=>S.site=='in',ISO=()=>!IN()&&S.wal=='iso',ATT=()=>!IN()&&S.att=='bld',shl=()=>IN()?[0,1,5,7,6]:[0,1,2,3,4,5,7,6];
+const NMT=['แปลน','รูปด้าน','รูปตัด','แปลนโครงสร้าง','รายละเอียดฐานราก คาน เสา','ขาตั้งอินเวอร์เตอร์','แผ่นเหล็กฐานเสา','โครงเหล็กขาตั้ง'];
+const up=(x,n=50)=>Math.ceil(x/n-1e-9)*n;
+const rk=()=>{ // rack geometry from arrangement and clearances
+ const sp=S.sp=='1'&&S.pp=='K'?1:0,rt=S.rt=='1'&&S.rp=='K'?1:0,xk=sp+rt,ed=Math.max(S.it,sp?S.vt:0,rt?S.ut:0),b2b=S.arr=='b2b',st=S.arr=='stack',per=b2b?Math.ceil((S.ni+xk)/2):st?Math.ceil(S.ni/2)+xk:S.ni+xk,pit=S.iw+Math.max(S.ig,80),e1=b2b?100:200,e2=b2b?150:300,rl=per*pit-Math.max(S.ig,80)+e1+e2,rw=b2b?S.ck:0;
+ const z0=st?S.cb:Math.max(S.cb,S.zt-S.ih,FB()?S.ft+S.cb:0),tiers=st&&S.ni>1?[z0,z0+S.ih+S.cv]:[z0],RH=Math.max(tiers.at(-1)+S.ih,sp?S.vh+100:0,rt?1200:0);const PH=RH-100,zs=(b2b?[1470,1070,120,595,1870]:[1220,120,670,1720,395]).filter(z=>z<PH-200),W=[100,150,200,300,400,500,600,700,800,900],tot=S.ni*S.tr;
+ // tray: total width needed is shared by the tray levels, then rounded up to a stock width; levels are added when 900 mm is not enough
+ let n=Math.min(zs.length,b2b?3:2),tw=+S.tw;if(tw)n=Math.min(zs.length,Math.max(n,Math.ceil(tot/tw)));else{n=Math.min(zs.length,Math.max(n,Math.ceil(tot/900)));tw=W.find(w=>w*n>=tot)||900}
+ const fr=tw+125;return{sp,rt,ed,b2b,st,per,pit,rl,rw:b2b?up(Math.max(rw,fr),25):0,tiers,RH,e1,e2,PH,tw,tot,fr,tz:[PH-50,...zs.slice(0,n).sort((a,b)=>b-a)]}};
+const lay=()=>{ // smallest room for the chosen cabinet spots and clearances
+ const k=rk(),C=[];if(MD())C.push({n:'PV-MDB',p:S.mp,w:S.mw,t:S.md,h:S.mh,z:100});if(S.sp=='1'&&S.pp!='K')C.push({n:'SERVICE',p:S.pp,w:S.vw,t:S.vt,h:S.vh,z:Math.max(100,2000-S.vh)});if(S.rt=='1'&&S.rp!='K')C.push({n:'RTU',p:S.rp,w:S.uw,t:S.ut,h:S.uh,z:1200-S.uh});
+ const on=q=>C.filter(c=>c.p[0]==q),run=a=>a.reduce((n,c)=>n+c.w,0)+(a.length-1)*250,dep=a=>Math.max(...a.map(c=>c.t)),strip=a=>150+dep(a)+S.cl,[l,R,t,b]=['l','r','t','b'].map(on);
+ const nl=l.length?strip(l):b.length?Math.max(S.ce,900):S.ce,nr=R.length?strip(R):S.ce,bp=!k.b2b&&(t.length>0||IN()&&S.fen=='1'),nt=t.length?strip(t)+(bp?k.fr:0):k.b2b?S.cl:up(Math.max(S.cw,k.fr+(bp?100:0)),25),nb=b.length?strip(b):S.cl,BL=Math.max(k.rl,t.length?run(t):0,b.length?run(b):0),DZ=IN()?S.fen=='1'?1300:0:LD()+100;
+ const L=nl+BL+nr,D=Math.max(nt+k.rw+(k.b2b?2:1)*k.ed+nb,R.length?run(R)+(R.every(c=>c.p[1]=='m')?900:300):0,l.length?run(l)+300+DZ:0,IN()?1500:2500);return{k,bp,C,l,R,t,b,run,dep,nl,nr,nt,nb,BL,DZ,L,D}};
+const fit=()=>{ // auto: smallest room. manual: typed sizes, enlarged when equipment would not fit
+ const{k,L:L0,D}=lay(),dp=Math.min(14000,up(D)),hn=up(Math.max(k.RH+S.ct,MD()?S.mh+400:0));
+ if(S.sz=='1'){S.nb=Math.min(12,Math.max(1,Math.ceil(L0/3500)));S.bl=Math.min(6000,Math.max(1500,up(L0/S.nb)));S.dp=dp;S.ch=Math.min(10000,Math.max(3000,hn));return}
+ if(S.nb*S.bl<L0){S.nb=Math.min(12,Math.ceil(L0/S.bl));if(S.nb*S.bl<L0)S.bl=Math.min(6000,up(L0/S.nb))}
+ S.dp=Math.max(S.dp,dp);if(!IN())S.ch=Math.min(10000,Math.max(S.ch,hn))};
+const place=(y,x0,XE)=>{ // plan rectangle of every cabinet
+ const d=S.dp,row=(a,lo,hi)=>{const at=q=>a.filter(c=>(c.p[1]||'m')==q);let p=lo,q=hi;at('t').forEach(c=>{c.u=p;p+=c.w+250});at('b').reverse().forEach(c=>{q-=c.w;c.u=q;q-=250});const m=at('m');if(m.length){let u=Math.max(p,Math.min(q-y.run(m),(lo0+hi0-y.run(m))/2));m.forEach(c=>{c.u=u;u+=c.w+250})}};
+ let lo0=0,hi0=d;row(y.l,150,d-150-y.DZ);row(y.R,150,d-150);lo0=x0+y.nl;hi0=lo0+y.BL;row(y.t,lo0,hi0);row(y.b,lo0,hi0);
+ y.l.forEach(c=>Object.assign(c,{x:x0+150,y:c.u,dx:c.t,dy:c.w}));y.R.forEach(c=>Object.assign(c,{x:XE-150-c.t,y:c.u,dx:c.t,dy:c.w}));y.t.forEach(c=>Object.assign(c,{x:c.u,y:150,dx:c.w,dy:c.t}));y.b.forEach(c=>Object.assign(c,{x:c.u,y:d-150-c.t,dx:c.w,dy:c.t}))};
+const sg=()=>{ // geometry shared by every view
+ fit();const Y=lay(),k=Y.k,x0=IN()?0:SW(),L0=S.nb*S.bl,XE=x0+L0,C=Array.from({length:S.nb+1},(_,i)=>SW()+i*S.bl),G=GR()?C:[0,...C],lab=i=>String(G.length-i),{rl,rw,b2b}=k;
+ place(Y,x0,XE);const ex=S.dp-Y.nt-Y.nb-rw-(b2b?2:1)*k.ed,rx=x0+Y.nl+(Y.BL-rl)/2,ry=Y.nt+(b2b?k.ed+ex/2:0),f=ry+rw,bp=Y.bp,tie=b2b?rw:bp?k.fr:ry,E1=b2b?ry-k.ed:bp?ry-tie:ry,E2=f+k.ed,yt=Y.t.length?150+Y.dep(Y.t):0,yb=Y.b.length?S.dp-150-Y.dep(Y.b):S.dp,xl=Y.l.length?x0+150+Y.dep(Y.l):x0,xr=Y.R.length?XE-150-Y.dep(Y.R):XE;
+ const uq=a=>a.filter((x,i)=>!i||x-a[i-1]>1),ys=uq([0,...(yt?[150,yt]:[]),...(b2b?[E1,ry,f,E2]:bp?[E1,ry,E2]:[ry,E2]),...(Y.b.length?[yb,S.dp-150]:[]),S.dp]),xs=uq([x0,...(Y.l.length?[x0+150,xl]:[]),rx,rx+rl,...(Y.R.length?[xr,XE-150]:[]),XE]);
+ const room=[...Y.C.map(c=>[c.x,c.y,c.dx,c.dy]),[rx,E1,rl,E2-E1]],fits=room.every(([x,y,w,h],i)=>x>=x0&&y>=0&&x+w<=XE+1&&y+h<=S.dp+1&&room.every((q,j)=>j<=i||x+w<=q[0]||q[0]+q[2]<=x||y+h<=q[1]||q[1]+q[3]<=y));
+ const XR=XE+(ATT()?S.cs/2:S.oh);
+ const pad=130,nr=Math.max(2,Math.round((FL()-pad)/180)),rh=(FL()-pad)/nr,tr=250,run=(nr-1)*tr,y1=S.dp-LD(),y0=GR()?0:y1-run;
+ const tc=FL()+S.ch,tan=Math.tan(S.rs*Math.PI/180),shed=S.rf=='shed',zr=y=>shed?tc+380+(S.hs=='f'?y:S.dp-y)*tan:tc+380+(S.dp/2-Math.abs(y-S.dp/2))*tan,wt=y=>shed?zr(y)-380:tc,ridge=shed?Math.max(zr(-S.oh),zr(S.dp+S.oh)):zr(S.dp/2),eave=Math.min(zr(-S.oh),zr(S.dp+S.oh)),tcH=Math.max(wt(0),wt(S.dp)),lv=[0,FL(),tc,...(shed?[tcH]:[]),ridge];
+ return{...k,tie,bp,x0,XR,ys,cy:b2b?[ry,f]:bp?[ry-tie,ry]:[ry],xs,cab:Y.C,Y,fits,C,DH:Math.max(k.RH,...Y.C.map(c=>c.z+c.h))+150,L0,XE,G,lab,rx,ry,pad,nr,rh,tr,run,y0,y1,tc,tan,ridge,eave,shed,zr,wt,tcH,lv,nf:2*(S.nb+1)+(GR()?0:2),side:yb-E2,gR:xr-rx-rl,gL:rx-xl,back:E1-yt}};
+const Vw=(k,g,title)=>{const q=[],v={q,title,
+ l:(y,a,b,c,d,o={})=>q.push({...L(y,a,b,c,d),...o}),r:(y,a,b,w,h,o={})=>q.push(R(y,a,b,w,h,o)),c:(y,a,b,r,o={})=>q.push({t:'c',y,p:[a,b,r],...o}),
+ t:(a,b,s,h=2.2,o={})=>q.push(T(o.y||'TEXT',a,b,h*k,String(s),{mid:1,...o})),pg:(y,p,o={})=>q.push({t:'p',y,p,...o}),
+ tk:(x,y)=>v.l('DIM',x-.7*k,y+.7*k,x+.7*k,y-.7*k),
+ dx:(xs,y,f,h=2)=>{v.l('DIM',xs[0],y,xs.at(-1),y);xs.forEach(x=>{v.tk(x,y);if(f!=null)v.l('DIM',x,f,x,y,{w:.6,col:'#aaa'})});xs.slice(1).forEach((x,i)=>v.t((x+xs[i])/2,y-.8*k,Math.round(Math.abs(x-xs[i])),h,{y:'DIM'}))},
+ dy:(ys,x,f,h=2)=>{v.l('DIM',x,ys[0],x,ys.at(-1));ys.forEach(y=>{v.tk(x,y);if(f!=null)v.l('DIM',f,y,x,y,{w:.6,col:'#aaa'})});ys.slice(1).forEach((y,i)=>v.t(x-.8*k,(y+ys[i])/2,Math.round(Math.abs(y-ys[i])),h,{y:'DIM',rot:1}))},
+ bub:(x,y,s)=>{v.c('GRID',x,y,3.2*k);v.t(x,y+1*k,s,2.8)},
+ mark:(x,y,s,h=2)=>v.t(x,y,s,h),
+ note:(x,y,tx,ty,s)=>{const e=tx<x?-1:1;v.l('TEXT',x,y,tx,ty);v.l('TEXT',tx,ty,tx+e*3*k,ty);v.c('TEXT',x,y,.5*k,{fill:'#1b1f33'});s.split('|').forEach((z,i)=>q.push(T('TEXT',tx+e*4*k,ty+(.7+i*3)*k,2.1*k,z,e<0?{end:1}:{})))},
+ mesh:(x,y,w,h)=>{if(ISO()){v.r('STEEL',x,y,w,h,{fill:'#e9eff4'});for(let i=x+1000;i<x+w-50;i+=1000)v.l('MESH',i,y,i,y+h);return}const s=220,cl=(c,sg)=>{const p=[];for(const X of[x,x+w]){const Y=sg*X+c;if(Y>=y&&Y<=y+h)p.push([X,Y])}for(const Y of[y,y+h]){const X=(Y-c)/sg;if(X>x&&X<x+w)p.push([X,Y])}if(p.length>1)v.l('MESH',p[0][0],p[0][1],p[1][0],p[1][1],{w:.5})};for(let c=y-x-w+s;c<y+h-x;c+=s)cl(c,1);for(let c=y+x+s;c<y+h+x+w;c+=s)cl(c,-1);v.r('STEEL',x,y,w,h);v.l('STEEL',x,y+h/2,x+w,y+h/2)}};
+ return v};
+const CF={fill:'#d5d5d5'};
+function planV(k,g,kind,title){const v=Vw(k,g,title),d=S.dp,top=Math.min(-S.oh,g.y0-100)-6*k,left=(GR()?Math.min(-1000,-S.oh):0)-7*k,cs=S.cs,roof=kind=='roof',X=SW()-S.oh,X2=g.XR;
+ g.G.forEach((x,i)=>{v.l('GRID',x,top-10*k,x,d+S.oh+2*k,{dash:1,w:.6});v.bub(x,top-13.2*k,g.lab(i))});
+ [[0,'A'],[d,'B']].forEach(([y,s])=>{v.l('GRID',left-12*k,y,g.XE+2*k,y,{dash:1,w:.6});v.bub(left-15.2*k,y,s)});
+ v.dx(g.G,top-3*k);v.dx([g.G[0],g.XE],top-7*k);v.dy([0,d],left-7*k);
+ if(!roof)v.dy([g.y1,d],left-2*k);
+ if(ATT())bldg(v,g.XE+cs/2,-S.oh-300,600,d+2*S.oh+600,'CUSTOMER BUILDING',1);
+ const cols=()=>{g.G.slice(1).forEach(x=>[0,d].forEach(y=>v.r('CONC',x-cs/2,y-cs/2,cs,cs,{fill:'#8d8d8d'})));[g.y1,d].forEach(y=>v.r('CONC',-cs/2,y-cs/2,cs,cs,{fill:'#8d8d8d'}))};
+ const stair=n=>{for(let i=0;i<=n;i++)v.l('CONC',0,g.y0+i*g.tr,SW(),g.y0+i*g.tr);v.l('CONC',0,g.y0,0,g.y0+n*g.tr);v.l('CONC',SW(),g.y0,SW(),g.y0+n*g.tr);v.l('TEXT',SW()/2,g.y0,SW()/2,g.y0+n*g.tr);v.t(SW()/2,g.y0-1.5*k,'UP '+g.nr+' R',2)};
+ if(kind=='g'){const n=Math.ceil(g.nr*.55);cols();stair(n);const y=g.y0+n*g.tr;v.l('CONC',-150,y-150,SW()+150,y+150);v.t(SW()+g.L0/2,d/2,'+0.00 m',2.4)}
+ if(kind=='f'){v.r('CONC',SW()-cs/2,-cs/2,g.L0+cs,d+cs);if(!GR()){v.r('CONC',-cs/2,g.y1,SW(),LD()+cs/2);stair(g.nr-1)}
+  v.r('ROOF',X,-S.oh,X2-X,d+2*S.oh,{dash:1});
+  for(let i=0;i<=2*S.nb;i++)for(const y of[0,d]){const x=SW()+i*S.bl/2;i%2?v.c('STEEL',x,y,30):v.r('STEEL',x-50,y-50,100,100,{fill:'#1f4fa0'})}
+  [0,d].forEach(y=>{v.l('STEEL',SW(),y-25,g.XE,y-25);v.l('STEEL',SW(),y+25,g.XE,y+25)});if(!ATT()){v.l('STEEL',g.XE-25,0,g.XE-25,d);v.l('STEEL',g.XE+25,0,g.XE+25,d);v.c('STEEL',g.XE,d/2,30)}
+  v.l('STEEL',SW()-25,0,SW()-25,g.y1);v.l('STEEL',SW()+25,0,SW()+25,g.y1);v.r('STEEL',SW()-50,g.y1-50,100,100,{fill:'#1f4fa0'});
+  const dw=Math.min(1100,LD()-100);v.l('EQ',SW(),g.y1+50,SW()-dw*.87,g.y1+50+dw/2);v.l('EQ',SW(),g.y1+50,SW(),g.y1+50+dw,{dash:1});v.t(GR()?-dw*.5:SW()/2,d-1.2*k,'D1',2);
+  eqPlan(v,k,g);v.t(SW()+g.L0*.5,-cs/2-1*k,ISO()?'ISOWALL PANEL':'CHAIN LINK WALL',1.8);
+  v.dx(g.xs,d+Math.max(S.oh*.5,cs/2+7*k),null,1.6);v.t(SW()+g.L0*.5,d+cs/2+2.8*k,'S1  +'+(FL()/1000).toFixed(2)+' m',2)}
+ if(roof){const w=X2-X,ty=-S.oh,b=d+S.oh;v.r('ROOF',X,ty,w,b-ty);for(let x=X+250;x<X2;x+=250)v.l('MESH',x,ty,x,b,{w:.6});if(!g.shed){v.l('ROOF',X,d/2-60,X2,d/2-60);v.l('ROOF',X,d/2+60,X2,d/2+60)}else{const f=S.hs=='f';v.t(X+w*.85,f?b-1.5*k:ty+3.5*k,'HIGH SIDE',2);v.t(X+w*.85,f?ty+3.5*k:b-1.5*k,'LOW SIDE',2)}
+  (g.shed?[[d/2,S.hs=='f'?-1:1]]:[[d/4-S.oh/2,-1],[d*.75+S.oh/2,1]]).forEach(([y,s])=>{v.t((X+X2)/2,y,'METAL SHEET  SLOPE '+S.rs+' deg',2.6);const x=X+w*.1;v.l('TEXT',x,y-s*4*k,x,y+s*4*k);v.l('TEXT',x,y+s*4*k,x-k,y+s*2.5*k);v.l('TEXT',x,y+s*4*k,x+k,y+s*2.5*k)});
+  v.dy([ty,0,d,b],X2+6*k+(ATT()?600:0),X2)}
+ if(kind=='g'||kind=='f'){const ax=d-LD()*.62,bx=g.rx+Math.min(g.rl*.4,S.iw*.6);[[left,ax,g.XE+(ATT()?-1*k:5*k),ax,'A'],[bx,-5*k-(kind=='f'?S.oh:0),bx,d+S.oh+1*k,'B']].forEach(m=>{v.l('EQ',m[0],m[1],m[2],m[3],{dash:1});v.t(m[2]+(m[4]=='A'?2*k:0),m[3]+(m[4]=='A'?.8*k:3*k),m[4],2.8)})}
+ return v}
+const eqp=g=>{const a=[],R=g.st?Math.ceil(S.ni/2):g.per;for(let i=0;i<S.ni;i++){const t=g.st&&i>=R?1:0;a.push({x:g.e1+(i%R)*g.pit,w:S.iw,h:S.ih,d:S.it,b:g.b2b&&i>=R,z:g.tiers[t],t,inv:1,n:'INV-'+(i+1)})}
+ [g.sp?['SERVICE',S.vw,S.vt,S.vh,g.RH-S.vh]:0,g.rt?['RTU',S.uw,S.ut,S.uh,1200-S.uh]:0].filter(Boolean).forEach(([n,w0,d,h,z],j)=>{const c=g.st?R+j:(S.ni+j)%g.per,w=Math.min(w0,S.iw+Math.max(S.ig,80)-60);a.push({x:g.e1+c*g.pit+(S.iw-w)/2,w,h,d,b:g.b2b&&S.ni+j>=R,z:Math.max(100,z),t:0,n})});return a};
+const railZ=g=>{const a=[...g.tiers.flatMap(t=>MDL[S.mdl]?.rz?MDL[S.mdl].rz.map(z=>t+z):[t+S.ih*.72,t+S.ih*.3]),...(FB()?[S.ft-40,S.ft-S.fh2+40]:[])];if(g.rt)[1160,1240-S.uh].forEach(z=>{if(a.every(x=>Math.abs(x-z)>=150))a.push(z)});return a.sort((x,y)=>y-x)};
+const fbx=g=>FB()?eqp(g).filter(e=>e.inv).map(e=>({...e,x:e.x+(e.w-S.fw2)/2,w:S.fw2,h:S.fh2,d:S.fd2,z:S.ft-S.fh2,fb:1})):[];
+// round-cornered outline
+const rnd=(v,y,x,z,w,h,c,p)=>{c=Math.min(c,w/2,h/2);const P=[];[[x+w-c,z+c,-1],[x+w-c,z+h-c,0],[x+c,z+h-c,1],[x+c,z+c,2]].forEach(([a,b,q])=>{for(let i=0;i<5;i++){const t=(q+i/4)*Math.PI/2;P.push([a+c*Math.cos(t),b+c*Math.sin(t)])}});v.pg(y,P,p)};
+const BODY={fill:'#eceef1'},SIDE={fill:'#cfd4da'},DARK={fill:'#4a4d57'},fam=()=>MDL[S.mdl]?.f||'';
+// front, traced from the makers' figures: h = Huawei, c = Sungrow SG150CX, s = SG125CX, x = HX, p = SG25-50CX; x,y is the top left corner
+const HB={fill:'#ffffff'},HS={fill:'#c3c8ce'},GB={fill:'#dfe3e8'},GS={fill:'#b9bfc7'};
+const invF=(v,k,x,y,w,h,n,ts)=>{const f=fam(),t=(z,s=ts)=>v.t(x+bw/2,z+s*.36*k,n,s),mark=(z,s,c,mx)=>{const m=Math.min(1.7,bw*mx/k/(s.length*.72));if(m>=.8)v.t(x+bw/2,z+m*.36*k,s,m,{col:c});return m};let bw=w;
+ if(!f){v.r('EQ',x,y,w,h,BODY);return t(y+h/2)}
+ if(f=='h'){ // plain white cover without screws, oval indicator in the middle, short plate feet
+  const st=w*.06,H=h*.957;bw=w-st;v.r('EQ',x+bw,y+H*.105,st*.55,H*.76,HS);rnd(v,'EQ',x+bw+st*.55,y+H*.09,st*.45,H*.79,st*.22,HS);[.035,.85].forEach(a=>v.r('EQ',x+bw*a,y+H,bw*.115,h-H,HS));rnd(v,'EQ',x,y,bw,H,h*.065,HB);
+  const ow=bw*.18,oh=H*.125,oy=y+H*.44;rnd(v,'EQ',x+(bw-ow)/2,oy,ow,oh,oh*.46,{fill:'#eceef1'});for(let i=-1.5;i<2;i++)v.r('EQ',x+bw/2+i*ow*.1-4,oy+oh*.22,8,16,DARK);mark(y+H*.84,'HUAWEI','#c7000b',.3);return t(y+H*.23)}
+ const p=f=='p',H=h*(p?.865:f=='x'?.955:.93),st=w*(p?0:f=='x'?.13:.068);bw=w-st;
+ if(p){v.r('EQ',x+bw*.66,y+H-5,bw*.23,h-H+5,GS)}
+ else if(f=='x'){v.r('EQ',x+bw,y+H*.1,st*.45,H*.82,GB);rnd(v,'EQ',x+bw+st*.45,y+H*.08,st*.55,H*.84,16,GS);[.07,.9].forEach(a=>v.r('EQ',x+bw*a,y+H,bw*.05,h-H,DARK))}
+ else{ // fan box on the right with its flange, two legs, cable glands
+  v.pg('EQ',[[x+bw,y+H*.105],[x+w-st*.2,y+H*.12],[x+w-st*.2,y+H*.89],[x+bw,y+H*.9]],GS);v.l('EQ',x+bw+st*.45,y+H*.115,x+bw+st*.45,y+H*.89);v.r('EQ',x+w-st*.2,y+H*.095,st*.2,H*.815,GB);
+  [.052,.915].forEach(a=>v.r('EQ',x+bw*a,y+H,bw*.032,h-H,DARK));const g=f=='c'?.135:.78;v.r('EQ',x+bw*g,y+H,bw*.095,(h-H)*.35,DARK);[.005,.055].forEach(a=>v.r('EQ',x+bw*(g+a),y+H+(h-H)*.35,bw*.036,(h-H)*.55,DARK))}
+ rnd(v,'EQ',x,y,bw,H,h*(p?.09:.065),GB);const sc=(a,b)=>v.c('EQ',x+bw*a,y+H*b,p?9:13,{fill:'#fff'}),e=f=='s'?.11:p?.12:.036;
+ [e,1-e].forEach(a=>[p?.06:.046,p?.94:.954].forEach(b=>sc(a,b)));if(!p){[.02,.98].forEach(b=>sc(.5,b+(b<.5?.012:-.012)));[.02,.98].forEach(a=>(f=='s'?[.5]:f=='c'?[.335,.625]:[.24,.5,.76]).forEach(b=>sc(a,b)))}
+ const q=p?38:46;rnd(v,'AC',x+bw/2-q/2,y+H*.24-q/2,q,q,7,{fill:'#fff',col:'#1689c9',w:2});
+ if(!p){const z=y+H*.77,m=mark(z,'SUNGROW','#1b1f33',.36);if(m>=.8)v.l('EQ',x+bw/2-m*1.3*k,z+m*.75*k,x+bw/2+m*1.3*k,z+m*.75*k,{col:'#f08300',w:2})}return t(y+H*.51)};
+// side: from the back face at u, depth d towards the front (q = 1 or -1), top at y; fractions measured on the makers' side views
+const invS=(v,u,q,y,d,h)=>{const X=a=>q>0?u+a*d:u-a*d,B=(a,b,w,c,p)=>v.r('EQ',Math.min(X(a),X(a+w)),y+b*h,w*d,c*h,p),N=(a,b,w,c,p)=>rnd(v,'EQ',Math.min(X(a),X(a+w)),y+b*h,w*d,c*h,d*.09,p),f=fam();if(!f)return B(0,0,1,1,BODY);
+ if(f=='h'){B(.09,.02,.33,.88,HS);N(.13,.08,.12,.24,HB);B(0,.3,.09,.63,HS);B(.3,.05,.62,.04,HB);N(.36,.09,.56,.79,HB);B(.12,.9,.72,.08,HS);N(.4,.91,.34,.05,HB);v.pg('EQ',[[X(.92),y],[X(.975),y],[X(1),y+h*.5],[X(.975),y+h*.955],[X(.92),y+h*.955]],HB);return}
+ if(f=='p'){B(0,.04,.4,.7,GS);B(0,.1,.4,.52,GB);B(.17,.22,.08,.28,DARK);B(.4,.02,.49,.83,GB);v.l('EQ',X(.4),y+h*.09,X(.89),y+h*.09);v.l('EQ',X(.4),y+h*.72,X(.89),y+h*.72);B(.44,.83,.42,.05,GS);B(.52,.88,.26,.12,GS);B(.89,0,.11,.865,GB);return}
+ const x=f=='x';B(.06,.085,.4,.45,GS);for(let i=0;i<6;i++)B(.08+i*.055,.07,.02,.015,GS);B(.43,.06,.5,.82,GB);B(.09,.16,.1,.2,DARK);B(0,.265,.09,.055,DARK);B(0,.745,.19,.05,DARK);B(.2,x?.87:.866,.7,x?.13:.134,DARK);N(.3,.895,.5,.07,HB);N(.19,.09,.76,.76,GB);[.125,.77].forEach(a=>v.c('EQ',X(.87),y+a*h,12,{fill:'#fff'}));B(.935,0,.065,x?.955:.935,GB)};
+// plan: back face at u, front towards q
+const invT=(v,x,u,q,w,d)=>{const f=fam(),st=w*({h:.06,c:.068,s:.068,x:.13}[f]||0),bw=w-st,L=a=>q>0?x+a:x+w-a,D=b=>u+q*b*d,B=(a,b,wd,c,p)=>v.r('EQ',Math.min(L(a),L(a+wd)),Math.min(D(b),D(b+c)),wd,c*d,p);if(!f)return B(0,0,w,1,BODY);
+ if(f=='h'){B(bw*.06,0,bw*.88,.42,HS);B(bw,.3,st,.6,HS);B(0,.42,bw,.5,HB);v.pg('EQ',[[L(0),D(.92)],[L(bw),D(.92)],[L(bw),D(.96)],[L(bw*.7),D(1)],[L(bw*.3),D(1)],[L(0),D(.96)]],HB);return}
+ B(bw*.05,f=='p'?0:.06,bw*.9,f=='p'?.4:.38,GS);for(let i=1;i<16;i++)v.l('EQ',L(bw*(.05+i*.9/16)),D(f=='p'?0:.06),L(bw*(.05+i*.9/16)),D(.4),{w:.5});if(st)B(bw,.19,st,.76,GS);B(bw*.02,.4,bw*.96,.53,GB);B(0,.93,bw,.07,GB)};
+const eqF=(v,k,e,x,y,ts)=>{if(e.inv)return invF(v,k,x,y,e.w,e.h,e.n,ts);v.r('EQ',x,y,e.w,e.h,{fill:'#fbe3dc'});v.t(x+e.w/2,y+e.h/2,e.n,ts)};
+// DC fuse box as in the maker's drawing: four mounting ears, hinges on the left, name plate and warning sign
+const fbF=(v,k,e,x,y)=>{const{w,h}=e,n='DC FUSE BOX NO.'+e.n.slice(4),m=w*.86/k/(n.length*.6);[0,h-50].forEach(a=>[-50,w].forEach(b=>{v.r('EQ',x+b,y+a,50,50,{fill:'#fff'});if(k<=50)v.r('EQ',x+b+12,y+a+18,26,14)}));v.r('EQ',x,y,w,h,{fill:'#fff'});v.l('EQ',x,y+h*.05,x+w,y+h*.05);if(k<=50)[.16,.72].forEach(a=>v.r('EQ',x-10,y+h*a,10,h*.12,{fill:'#fff'}));
+ if(m>=1.05){v.t(x+w/2,y+h*.36,n,Math.min(1.8,m));const a=h*.12,cx=x+w/2,cy=y+h*.66;v.r('EQ',cx-w*.25,y+h*.5,w*.5,h*.27,{fill:'#ffe04a'});v.pg('EQ',[[cx-a,cy+a*.7],[cx+a,cy+a*.7],[cx,cy-a]],{fill:'#fff'});v.pg('EQ',[[cx+a*.12,cy-a*.5],[cx-a*.25,cy+a*.15],[cx,cy+a*.1],[cx-a*.1,cy+a*.55],[cx+a*.3,cy-a*.1],[cx+a*.05,cy-a*.05]],DARK)}else v.t(x+w/2,y+h/2+.6*k,'FUSE',Math.min(1.8,w/k/4))};
+const fbS=(v,u,q,y,d,h)=>{const l=(a,w,b,c)=>v.r('EQ',q>0?u+a:u-a-w,y+b,w,c,{fill:'#fff'});l(0,d-20,0,h);l(d-20,20,h*.05,h*.95);l(0,d,0,h*.05)};
+const eqS=(v,e,u,q,y)=>e.fb?fbS(v,u,q,y,e.d,e.h):e.inv?invS(v,u,q,y,e.d,e.h):v.r('EQ',q>0?u:u-e.d,y,e.d,e.h,{fill:'#fbe3dc'});
+// side view of ties and cable trays; a = back of the tie span, rr draws at height z
+const tiesV=(rr,g,a)=>g.tz.forEach((z,i)=>{const L=g.tie,w=g.tw;rr('STEEL',a,z,L,50,{fill:'#dbe5f7'});if(i&&w>100)rr('EQ',a+(L-w)/2,z+50,w,100,{fill:'#fff'})});
+const cabV=(v,k,rr,X,base,side)=>(c,hid,low)=>{const u=side?c.y:c.x,w=side?c.dy:c.dx,p=hid?{dash:1}:{fill:'#fbe3dc'};if(!hid){if(c.z==100)rr('CONC',u-100,base,w+200,100,CF);else[u+20,u+w-95].forEach(a=>rr('STEEL',a,base,75,c.z,{fill:'#fff'}))}rr('EQ',u,base+c.z,w,c.h,p);v.t(X(u+w/2),-(base+c.z+(hid||low?1.5*k:c.h/2)),c.n,w<8*k?1.6:2,w<8*k&&!hid&&!low?{rot:1}:{})};
+const eqPlan=(v,k,g)=>{const d=S.dp;if(g.rw)v.r('STEEL',g.rx,g.ry,g.rl,g.rw);else v.r('STEEL',g.rx,g.ry-20,g.rl,40);for(let i=0;i<=g.per;i++)g.cy.forEach(y=>v.r('STEEL',g.rx+i*g.rl/g.per-37,y-37,75,75));
+ const ya=g.ry+g.rw-g.tie+(g.tie-g.tw)/2;v.r('EQ',g.rx,ya,g.rl,g.tw,{fill:'#fff6d8',dash:1});v.t(g.rx+g.rl/2,ya+g.tw/2+.6*k,'CABLE TRAY '+g.tw,Math.min(1.7,g.tw/k*.7));if(g.bp)v.r('STEEL',g.rx,g.ry-g.tie-20,g.rl,40);for(let i=0;i<=g.per;i++)v.r('STEEL',g.rx+i*g.rl/g.per-20,g.ry+g.rw-g.tie,40,g.tie);const E=eqp(g);E.filter(e=>!e.t).forEach(e=>{const y=e.b?g.ry-e.d:g.ry+g.rw,o=E.find(f=>f.t&&f.x==e.x);e.inv?invT(v,g.rx+e.x,e.b?g.ry:g.ry+g.rw,e.b?-1:1,e.w,e.d):v.r('EQ',g.rx+e.x,y,e.w,e.d,{fill:'#fbe3dc'});v.t(g.rx+e.x+e.w/2,y+e.d*(e.inv?e.b?.36:.64:.5)+.6*k,e.n+(o?' / '+o.n:''),1.7)});
+ g.cab.forEach(c=>{if(c.z==100)v.r('CONC',c.x-100,c.y-100,c.dx+200,c.dy+200);v.r('EQ',c.x,c.y,c.dx,c.dy,{fill:'#fbe3dc'});c.dy>c.dx?v.t(c.x+c.dx/2+.7*k,c.y+c.dy/2,c.n,Math.min(2,c.dx/k*.8),{rot:1}):v.t(c.x+c.dx/2,c.y+c.dy/2+.7*k,c.n,Math.min(2,c.dy/k*.8))});
+ const Y=g.Y,cut=(a,q,u,w)=>[...new Set([a,...q.flatMap(c=>[c[u],c[u]+c[w]])])].sort((x,y)=>x-y);
+ if(Y.l.length)v.dy([...cut(0,Y.l,'y','dy'),d],g.x0+150+Y.dep(Y.l)+100+2.5*k,null,1.5);if(Y.R.length)v.dy([...cut(0,Y.R,'y','dy'),d],g.XE-250-Y.dep(Y.R)-1*k,null,1.5);
+ if(Y.t.length)v.dx([...cut(g.x0,Y.t,'x','dx'),g.XE],250+Y.dep(Y.t)+2.5*k,null,1.5);if(Y.b.length)v.dx([...cut(g.x0,Y.b,'x','dx'),g.XE],d-250-Y.dep(Y.b)-1*k,null,1.5);
+ v.dy(g.ys,g.rx-1.5*k,null,1.6)};
+const bldg=(v,x,y,w,h,t,rot)=>{v.r('SOIL',x,y,w,h,{fill:'#dcdcdc'});for(let u=300;u<w+h;u+=300){const p=[Math.max(0,u-h),Math.min(u,h)],q=[Math.min(u,w),Math.max(0,u-w)];v.l('SOIL',x+p[0],y+p[1],x+q[0],y+q[1],{w:.5})}v.t(x+w/2,y+h/2,t,2,rot?{rot:1}:{})};
+/* indoor: existing floor and building, so only equipment, clearances and an optional fence */
+function planI(k,g){const v=Vw(k,g,'EQUIPMENT LAYOUT PLAN'),d=S.dp,W=g.XE,fence=S.fen=='1',dw=Math.min(1000,d*.4);
+ if(fence){v.r('STEEL',-25,-25,W+50,d+50);v.r('STEEL',25,25,W-50,d-50);for(let i=0;i<=2*S.nb;i++)[0,d].forEach(y=>v.c('STEEL',i*S.bl/2,y,30,{fill:'#1f4fa0'}));[0,W].forEach(x=>v.c('STEEL',x,d/2,30,{fill:'#1f4fa0'}));v.r('LABEL',-30,d-100-dw,60,dw,{fill:'#ffffff'});v.l('EQ',0,d-100-dw,-dw*.87,d-100-dw/2);v.t(-dw*.5,d-100-dw-1*k,'D1',2);v.t(W/2,-2*k,'CHAIN LINK FENCE H '+S.hf+' mm',2)}
+ else{v.r('EQ',0,0,W,d,{dash:1});v.t(W/2,d-1.2*k,'CLEAR ZONE, NO FENCE',2);if(!g.b2b)bldg(v,-300,-250,W+600,250,'')}
+ if(!fence&&!g.b2b)v.t(W/2,-250-1.2*k,'EXISTING WALL',2);
+ eqPlan(v,k,g);const t=-(g.b2b||fence?0:250)-6*k;v.dx([0,W],t-4*k);v.dy([0,d],-(fence?dw:0)-6*k);v.dx(g.xs,d+6*k,null,1.8);
+ const E=eqp(g).filter(e=>!e.b&&!e.t);v.dx([0,...E.flatMap(e=>[g.rx+e.x,g.rx+e.x+e.w])],d+11*k,null,1.8);return v}
+const flr=(v,k,a,b)=>{v.r('CONC',a,0,b-a,150,CF);v.q.push(T('TEXT',a,150+3.5*k,2*k,'EXISTING FLOOR (TO BE VERIFIED)'))};
+function elevI(k,g,side){const W=side?S.dp:g.XE,v=Vw(k,g,side?'SIDE ELEVATION':'FRONT ELEVATION'),fence=S.fen=='1',E=eqp(g),wall=side&&!fence&&!g.b2b;
+ flr(v,k,-300,W+300);if(wall)bldg(v,-250,-S.bc,250,S.bc,'EXISTING WALL',1);
+ if(fence){const n=side?2:2*S.nb,p=W/n;for(let i=0;i<n;i++)v.mesh(i*p+60,-S.hf,p-120,S.hf-60);for(let i=0;i<=n;i++)v.r('STEEL',i*p-30,-S.hf,60,S.hf,{fill:'#fff'})}
+ const cab=cabV(v,k,(y,x,z,w,h,p)=>v.r(y,x,-(z+h),w,h,p),x=>x,0,side),Y=g.Y;(side?Y.R:Y.t).forEach(c=>cab(c,0,1));
+ if(side){g.cy.forEach(y=>v.r('STEEL',y-37,-g.PH,75,g.PH,{fill:'#fff'}));tiesV((y,x,z,w,h,p)=>v.r(y,x,-(z+h),w,h,p),g,g.ry+g.rw-g.tie);[...E,...fbx(g)].filter(e=>e.x<g.pit).forEach(e=>eqS(v,e,e.b?g.ry:g.ry+g.rw,e.b?-1:1,-e.z-e.h));[...Y.t,...Y.b].forEach(c=>cab(c));Y.l.forEach(c=>cab(c,1));v.dx(g.ys,150+7*k,null,1.8)}
+ else{railZ(g).forEach(z=>v.r('STEEL',g.rx,-z-37,g.rl,75,{fill:'#fff'}));for(let i=0;i<=g.per;i++)v.r('STEEL',g.rx+i*g.rl/g.per-37,-g.PH,75,g.PH,{fill:'#fff'});fbx(g).filter(e=>!e.b).forEach(e=>fbF(v,k,e,g.rx+e.x,-e.z-e.h));E.filter(e=>!e.b).forEach(e=>eqF(v,k,e,g.rx+e.x,-e.z-e.h,2));[...Y.l,...Y.R].forEach(c=>cab(c));Y.b.forEach(c=>cab(c,1));v.dx(g.xs,150+7*k,null,1.8)}
+ v.l('GRID',-300,-S.bc,W+300,-S.bc,{dash:1});v.q.push(T('TEXT',0,-S.bc-1*k,2*k,'UNDERSIDE OF CEILING OR SLAB +'+(S.bc/1000).toFixed(2)+' m'));
+ const z=g.tiers.flatMap(t=>[t,t+S.ih]);v.dy([0,...z,S.bc].map(x=>-x),(wall?-250:0)-5*k,null,1.8);if(fence)v.dy([0,-S.hf],W+5*k);return v}
+/* vertical views: z up, so y = -z */
+const lev=(v,k,x,xs,g)=>[[0,'0.00'],[FL(),'+'+(FL()/1000).toFixed(2)+(GR()?' FL.1':' FL.2')],[g.tc,'+'+(g.tc/1000).toFixed(2)+' TOP COL.'],...(g.shed?[[g.tcH,'+'+(g.tcH/1000).toFixed(2)+' TOP COL. HIGH']]:[]),[g.ridge,'+'+(g.ridge/1000).toFixed(2)+' ROOF']].forEach(([z,s])=>{v.l('GRID',x-14*k,-z,xs,-z,{dash:1,w:.6});v.q.push(T('TEXT',x-14*k,-z+(GR()&&!z?2.6:-.8)*k,2*k,s,{end:1}))});
+function soil(v,a,b,holes=[]){let x=a;for(const[p,q]of[...holes,[b,b]]){if(p>x)v.r('SOIL',x,0,p-x,220,{fill:'#efe6dc'});x=q}v.l('CONC',a,0,b,0,{w:2})}
+function longV(k,g,o){ // o.m: mirrored (seen from grid line A), o.cut: section
+ const v=Vw(k,g,o.title),X=x=>o.m?g.XE-x:x,rr=(y,x,z,w,h,p)=>v.r(y,o.m?X(x+w):x,-(z+h),w,h,p),ln=(y,a,b,c,d,p)=>v.l(y,X(a),-b,X(c),-d,p),cs=S.cs,ax=S.dp-LD()*.62,W=o.cut?Math.min(g.wt(0),g.shed?g.zr(ax)-230:1e9):g.wt(o.m?0:S.dp),lo=X(o.m?g.XR:Math.min(0,SW()-S.oh)),hi=X(o.m?Math.min(0,SW()-S.oh):g.XR);
+ lev(v,k,Math.min(lo,-cs)-4*k-(ATT()&&o.m?600:0),hi,g);
+ const cols=g.G.map(x=>[X(x)-cs/2,X(x)+cs/2]).sort((a,b)=>a[0]-b[0]);soil(v,Math.min(lo,-300)-400,Math.max(hi,g.XE+300)+400,o.cut?cols:[]);
+ if(!GR())for(let i=1;i<=g.nr;i++)ln('MESH',cs/2,g.pad+i*g.rh,SW()-cs/2,g.pad+i*g.rh,{col:'#777'});
+ g.G.forEach(x=>{if(o.cut){rr('CONC',x-cs/2,-FD(),cs,FD()+FL()-S.bh);rr('CONC',x-S.fw/2,-FD()-S.fh,S.fw,S.fh,CF);rr('CONC',x-S.pz/2,-FD()-S.fh-900,S.pz,900);ln('CONC',x-S.pz,-FD()-S.fh-900,x+S.pz,-FD()-S.fh-900)}else rr('CONC',x-cs/2,0,cs,FL(),{fill:'#fff'})});
+ if(o.cut){rr('CONC',-cs/2,FL()-S.ts,g.XE+cs,S.ts,CF);g.G.forEach(x=>rr('CONC',x-S.bw/2,FL()-S.bh,S.bw,S.bh,CF));ln('CONC',SW(),FL()-S.bh,g.XE,FL()-S.bh)}
+ else{const z=Math.max(0,FL()-S.bh);rr('CONC',GR()?-cs/2:-cs/2,z,g.XE+cs,FL()-z,{fill:'#fff'})}
+ if(!GR())[500,1000].forEach(z=>ln('STEEL',0,FL()+z,SW()-60,FL()+z));if(!GR())[0,SW()/2].forEach(x=>rr('STEEL',x-30,FL(),60,1000));
+ for(let i=0;i<2*S.nb;i++){const x=SW()+i*S.bl/2;v.mesh(Math.min(X(x+110),X(x+S.bl/2-110)),-(W-60),S.bl/2-220,W-FL()-160)}
+ for(let i=0;i<=2*S.nb;i++){const x=SW()+i*S.bl/2,w=i%2?60:100;rr('STEEL',x-w/2,FL(),w,W-FL(),{fill:'#fff'})}
+ if(o.cut){const cab=cabV(v,k,rr,X,FL(),0),Y=g.Y;Y.t.forEach(c=>cab(c,0,1));railZ(g).forEach(z=>rr('STEEL',g.rx,FL()+z-37,g.rl,75,{fill:'#fff'}));for(let i=0;i<=g.per;i++)rr('STEEL',g.rx+i*g.rl/g.per-37,FL(),75,g.PH,{fill:'#fff'});{const lx=e=>o.m?X(g.rx+e.x+e.w):g.rx+e.x;fbx(g).filter(e=>!e.b).forEach(e=>fbF(v,k,e,lx(e),-(FL()+e.z+e.h)));eqp(g).filter(e=>!e.b).forEach(e=>eqF(v,k,e,lx(e),-(FL()+e.z+e.h),2))}
+  [...Y.l,...Y.R].forEach(c=>cab(c));Y.b.forEach(c=>cab(c,1));v.dx(g.xs.map(X).sort((a,b)=>a-b),-(FL()+g.DH),null,1.6);v.dy([-FL(),-FL()-g.RH],X(g.rx)-2*k,null,1.8);
+  const a=SW()-S.oh,w=(g.XR-SW()+S.oh);rr('STEEL',a,W,w,150);if(g.shed){const z=g.zr(ax),y=g.zr(-S.oh);if(y>z)rr('ROOF',a,z,w,y-z,{fill:'#fff'});rr('STEEL',a,z-130,w,100,{fill:'#fff'});ln('ROOF',a,z,a+w,z,{w:2})}else{rr('STEEL',a,g.ridge-220,w,100);for(let i=0;i<=2*S.nb+2;i++){const x=a+i*w/(2*S.nb+2);rr('STEEL',x-25,g.tc+150,50,g.ridge-g.tc-370)}ln('ROOF',a,g.ridge,a+w,g.ridge,{w:2})}}
+ else if(g.shed&&g.zr(o.m?-S.oh:S.dp+S.oh)>g.eave+1){const z=g.ridge;rr('STEEL',SW(),W,g.L0,150,{fill:'#fff'});rr('STEEL',SW()-S.oh,z-130,g.XR-SW()+S.oh,100,{fill:'#fff'});rr('ROOF',SW()-S.oh,z-30,g.XR-SW()+S.oh,30,{fill:'#d9714f'})}
+ else{rr('ROOF',SW()-S.oh,g.eave,(g.XR-SW()+S.oh),g.ridge-g.eave,{fill:'#fff'});for(let x=SW()-S.oh+250;x<g.XR;x+=250)ln('MESH',x,g.eave,x,g.ridge,{w:.6})}
+ if(ATT()){const bx=o.m?-cs/2-600:g.XE+cs/2,h=Math.max(g.ridge+400,g.tc+1200);bldg(v,bx,-h,600,h,'CUSTOMER BUILDING',1)}
+ const bot=o.cut?FD()+S.fh+900:220,xs=g.G.map(X).sort((a,b)=>a-b);v.dy(g.lv.map(z=>-z),Math.min(lo,-cs)-3*k-(ATT()&&o.m?600:0));v.dx(xs,bot+6*k);v.dx([xs[0],xs.at(-1)],bot+10*k);g.G.forEach((x,i)=>v.bub(X(x),bot+15*k,g.lab(i)));return v}
+function shortV(k,g,o){ // y across; o.m: B on the left
+ const v=Vw(k,g,o.title),d=S.dp,Y=y=>o.m?d-y:y,rr=(l,y,z,w,h,p)=>v.r(l,o.m?Y(y+w):y,-(z+h),w,h,p),ln=(l,a,b,c,e,p)=>v.l(l,Y(a),-b,Y(c),-e,p),pg=(l,p,q)=>v.pg(l,p.map(a=>[Y(a[0]),-a[1]]),q),cs=S.cs,mn=Math.min(-S.oh,g.y0-300),lo=o.m?-S.oh:mn,hi=o.m?d-mn:d+S.oh;
+ lev(v,k,lo-4*k,hi,g);soil(v,lo-300,hi+300,o.cut?[[-cs/2,cs/2],[d-cs/2,d+cs/2]]:[]);
+ const st=()=>{if(GR())return;const p=[[g.y0,0],[g.y0,g.pad]];for(let i=0;i<g.nr;i++){p.push([g.y0+i*g.tr,g.pad+(i+1)*g.rh]);if(i<g.nr-1)p.push([g.y0+(i+1)*g.tr,g.pad+(i+1)*g.rh])}p.push([g.y1,FL()-S.bh],[g.y0+350,0]);const f=o.m||o.cut;pg('CONC',p,{fill:f?'#f1f1f1':'#dcdcdc',col:f?'#999':undefined});
+  const c=o.m||o.cut?{col:'#999'}:{};[500,1000].forEach(z=>{ln('STEEL',g.y0+100,g.pad+g.rh+z,g.y1,FL()+z,c);ln('STEEL',g.y1,FL()+z,d,FL()+z,c)});[g.y0+100,(g.y0+g.y1)/2,g.y1,d].forEach((y,i)=>{const z=i>1?FL():g.pad+g.rh+(y-g.y0-100)/(g.y1-g.y0-100)*(FL()-g.pad-g.rh);ln('STEEL',y,z,y,z+1000,c)})};
+ if(o.m||o.cut)st();
+ [0,d].forEach(y=>{if(o.cut){rr('CONC',y-cs/2,-FD(),cs,FD()+FL()-S.bh,{fill:'#fff'});rr('CONC',y-S.fw/2,-FD()-S.fh,S.fw,S.fh,CF);rr('CONC',y-S.pz/2,-FD()-S.fh-900,S.pz,900)}else rr('CONC',y-cs/2,0,cs,FL(),{fill:'#fff'})});
+ if(o.cut){rr('CONC',-cs/2,FL()-S.ts,d+cs,S.ts,CF);[0,d].forEach(y=>rr('CONC',y-S.bw/2,FL()-S.bh,S.bw,S.bh,CF));ln('CONC',0,FL()-S.bh,d,FL()-S.bh)}else{const z=Math.max(0,FL()-S.bh);rr('CONC',-cs/2,z,d+cs,FL()-z,{fill:'#fff'})}
+ const pan=(a,b)=>v.mesh(Math.min(Y(a+110),Y(b-110)),-(Math.min(g.wt(a),g.wt(b))-60),b-a-220,Math.min(g.wt(a),g.wt(b))-FL()-160);
+ if(o.m&&!o.cut){pan(0,d/2);pan(d/2,d);rr('STEEL',d/2-30,FL(),60,g.wt(d/2)-FL(),{fill:'#fff'})}else{pan(0,g.y1);pan(g.y1,d);rr('STEEL',g.y1-50,FL(),100,g.wt(g.y1)-FL(),{fill:'#fff'});if(!o.cut)v.t(Y((g.y1+d)/2),-(FL()+1500),'D1',2.6)}
+ [0,d].forEach(y=>rr('STEEL',y-50,FL(),100,g.wt(y)-FL(),{fill:'#fff'}));
+ if(!o.m&&!o.cut)st();
+ const sl=(z,t,l,p)=>{const f=(y,e)=>z-Math.abs(y-d/2)*g.tan-e;pg(l,[[-S.oh,f(-S.oh,0)],[d/2,z],[d+S.oh,f(d+S.oh,0)],[d+S.oh,f(d+S.oh,t)],[d/2,z-t],[-S.oh,f(-S.oh,t)]],p)};
+ if(g.shed){const st=(l,a,b,e,t,p)=>pg(l,[[a,g.zr(a)-e],[b,g.zr(b)-e],[b,g.zr(b)-e-t],[a,g.zr(a)-e-t]],p);st('STEEL',-75,d+75,230,150,{fill:'#fff'});st('STEEL',-S.oh,d+S.oh,130,100,{fill:'#fff'});st('ROOF',-S.oh,d+S.oh,0,30,{fill:'#d9714f'});if(o.cut)for(let y=-S.oh+60;y<d+S.oh;y+=1000)rr('STEEL',y-25,g.zr(y)-130,50,100)}
+ else{rr('STEEL',-75,g.tc,d+150,150,{fill:'#fff'});sl(g.ridge-130,100,'STEEL',{fill:'#fff'});sl(g.ridge,30,'ROOF',{fill:'#d9714f'})}
+ if(o.cut){if(!g.shed){rr('STEEL',d/2-75,g.tc+150,150,Math.max(20,g.ridge-g.tc-400),{fill:'#dbe5f7'});const n=Math.floor((d/2+S.oh)/1000);for(let i=0;i<=n;i++)for(const s of[-1,1]){const u=60+i*1000,z=g.ridge-u*g.tan;if(u<d/2+S.oh)rr('STEEL',d/2+s*u-25,z-130,50,100)}}
+  const cab=cabV(v,k,rr,Y,FL(),1);g.Y.l.forEach(c=>cab(c));g.cy.forEach(y=>rr('STEEL',y-37,FL(),75,g.PH,{fill:'#fff'}));tiesV((l,y,z,w,h,p)=>rr(l,y,FL()+z,w,h,p),g,g.ry+g.rw-g.tie);[...eqp(g),...fbx(g)].filter(e=>e.x<g.pit).forEach(e=>eqS(v,e,Y(e.b?g.ry:g.ry+g.rw),(e.b?-1:1)*(Y(1)>Y(0)?1:-1),-(FL()+e.z+e.h)));[...g.Y.t,...g.Y.b].forEach(c=>cab(c));v.dx(g.ys.map(Y).sort((a,b)=>a-b),-(FL()+g.DH),null,1.6)}
+ const bot=o.cut?FD()+S.fh+900:220;v.dy(g.lv.map(z=>-z),lo-3*k);v.dx([lo<0&&S.oh?-S.oh:0,0,d,d+S.oh].filter((x,i,a)=>x!==a[i-1]),bot+6*k);[[0,'A'],[d,'B']].forEach(([y,s])=>v.bub(Y(y),bot+11*k,s));return v}
+function strV(k,g,kind,title){const v=Vw(k,g,title),d=S.dp,rf=kind=='r',top=(rf?-S.oh:Math.min(-S.fw/2,g.y0))-5*k,X=SW()-S.oh,X2=g.XR,left=Math.min(-S.fw/2,X);
+ (rf?g.C:g.G).forEach((x,i)=>{v.l('GRID',x,top-10*k,x,d+S.fw/2+k,{dash:1,w:.6});v.bub(x,top-13.2*k,g.lab(i+(rf&&!GR()?1:0)))});[[0,'A'],[d,'B']].forEach(([y,s])=>{v.l('GRID',left-10*k,y,g.XE,y,{dash:1,w:.6});v.bub(left-13.2*k,y,s)});
+ v.dx(rf?[X,...g.C,X2]:g.G,top-3*k);v.dy(rf?[-S.oh,0,d,d+S.oh]:GR()?[0,d]:[0,g.y1,d],left-4*k);
+ const pts=[...g.C.flatMap(x=>[[x,0],[x,d]]),...(GR()?[]:[[0,g.y1],[0,d]])];
+ if(kind=='f'){pts.forEach(([x,y])=>{v.r('CONC',x-S.fw/2,y-S.fw/2,S.fw,S.fw);v.r('CONC',x-S.cs/2,y-S.cs/2,S.cs,S.cs,{fill:'#8d8d8d'});v.t(x,y+S.fw/2+2.6*k,'F1/C1',2)});if(!GR()){v.r('CONC',0,g.y0,SW(),S.bw,{fill:'#eee'});v.t(SW()/2,g.y0-1*k,'B1 (STAIR FOOT)',1.8)}}
+ if(kind=='b'){const w=S.bw,hb=(a,b,y)=>{v.r('CONC',a,y-w/2,b-a,w);v.t((a+b)/2,y+w/2+2.6*k,'B1',2)},vb=(a,b,x)=>{v.r('CONC',x-w/2,a,w,b-a);v.t(x+w/2+2.6*k,(a+b)/2,'B1',2,{rot:1})};g.C.forEach((x,i)=>{vb(0,d,x);if(i)[0,d].forEach(y=>hb(g.C[i-1],x,y))});if(!GR()){hb(0,SW(),g.y1);hb(0,SW(),d);vb(g.y1,d,0)}
+  const sl=(a,b,x,y)=>{v.l('GRID',a+w/2,b+w/2,x-w/2,y-w/2,{dash:1});v.l('GRID',x-w/2,b+w/2,a+w/2,y-w/2,{dash:1});v.c('TEXT',(a+x)/2,(b+y)/2,3*k,{fill:'#fff'});v.t((a+x)/2,(b+y)/2+.8*k,'S1',2.2)};g.C.slice(1).forEach((x,i)=>sl(g.C[i],0,x,d));if(!GR())sl(0,g.y1,SW(),d);pts.forEach(([x,y])=>v.r('CONC',x-S.cs/2,y-S.cs/2,S.cs,S.cs,{fill:'#8d8d8d'}));v.t(g.XE/2,d+S.fw/2+6*k,'TOP OF SLAB +'+(FL()/1000).toFixed(2)+' m, S1 THK. '+S.ts+' mm',2.1)}
+ if(rf){[0,d].forEach(y=>v.r('CONC',X,y-37,X2-X,75,{fill:'#f3e3c4'}));g.C.forEach(x=>{v.r('CONC',x-37,0,75,d,{fill:'#f3e3c4'});[0,d].forEach(y=>v.r('STEEL',x-50,y-50,100,100,{fill:'#1f4fa0'}));if(!g.shed)v.c('TEXT',x,d/2,150)});
+  const n=2*S.nb+2,xs=[X,...Array.from({length:2*S.nb+1},(_,i)=>SW()+i*S.bl/2),X2].filter((x,i,a)=>x!==a[i-1]);xs.forEach(x=>v.r('STEEL',x-25,-S.oh,50,d+2*S.oh));if(!g.shed)v.r('STEEL',X,d/2-25,X2-X,50);
+  if(g.shed)for(let y=-S.oh+60;y<d+S.oh;y+=1000)v.l('EQ',X,y,X2,y,{dash:1});else for(let u=60;u<d/2+S.oh;u+=1000)for(const s of[-1,1])v.l('EQ',X,d/2+s*u,X2,d/2+s*u,{dash:1});
+  [g.shed?'BEAM, SLOPING BEAM: TUBE 150x75x6 mm':'BEAM, TIE BEAM: TUBE 150x75x6 mm',...(g.shed?[]:['KING POST: TUBE 150x75x2.3 mm (CIRCLE)']),g.shed?'RAFTER: TUBE 100x50x2.3 mm @ '+S.bl/2+' mm':'RAFTER, RIDGE: TUBE 100x50x2.3 mm @ '+S.bl/2+' mm','PURLIN: C 100x50x20x2.3 mm @ 1.00 m (DASHED)'].forEach((s,i)=>v.q.push(T('TEXT',X,d+S.oh+(5+i*3.5)*k,2.1*k,s)))}
+ return v}
+function detV(k,g){const A=[],mk=t=>{const v=Vw(k,g,t);A.push(v);return v},f=S.fw,rot=(v,n,x,y,w,h)=>{const m=Math.max(2,n);for(let i=0;i<m;i++)[y,y+h].forEach(Y=>v.c('EQ',x+i*w/(m-1),Y,8,{fill:'#a32a12'}))},num=s=>+(String(s).match(/^\s*(\d+)/)||[0,2])[1];
+ let v=mk('FOOTING F1 - PLAN');v.r('CONC',0,0,f,f);const n=Math.min(20,Math.max(2,num(S.r1)));for(let i=0;i<n;i++){const u=75+i*(f-150)/(n-1);v.l('EQ',75,u,f-75,u);v.l('EQ',u,75,u,f-75)}v.r('CONC',(f-S.cs)/2,(f-S.cs)/2,S.cs,S.cs,{fill:'#d5d5d5'});v.r('CONC',(f-S.pz)/2,(f-S.pz)/2,S.pz,S.pz,{dash:1});v.dx([0,f/2,f],-4*k);v.dy([0,f/2,f],-4*k);v.note(f-75,f*.25,f+6*k,f*.2,S.r1);v.note(f/2+S.pz/2,f*.6,f+6*k,f*.75,`PILE ${S.pz}x${S.pz} mm|SAFE LOAD ${S.pc} T/PILE`);
+ v=mk('FOOTING F1 - SECTION');const b=FD()+S.fh,c=(f-S.cs)/2;[[-300,300+c],[f-c,300+c]].forEach(([x,w])=>v.r('SOIL',x,0,w,120,{fill:'#efe6dc'}));v.r('CONC',c,-350,S.cs,350+FD(),{fill:'#eee'});v.r('CONC',0,FD(),f,S.fh,{fill:'#eee'});v.r('CONC',-50,b,f+100,50);v.r('SOIL',-50,b+50,f+100,100,{fill:'#efe6dc'});v.r('CONC',(f-S.pz)/2,b-150,S.pz,750,{fill:'#fff'});[c+40,c+S.cs-40].forEach(x=>v.l('EQ',x,-350,x,b-170));for(let z=-300;z<FD();z+=200)v.l('EQ',c+40,z,c+S.cs-40,z);v.r('EQ',75,FD()+75,f-150,S.fh-150);v.dy([0,FD(),b],-350-3*k);v.dx([0,f],b+600+4*k);
+ const nx=f+6*k;v.note(c+S.cs-40,-200,nx,-300,'C1 '+S.r3+'|TIE '+S.r4);v.note(f-75,FD()+S.fh*.5,nx,FD()+30,'TOP, BOTTOM '+S.r1+'|TIE '+S.r2);v.note(f,b+25,nx,b,'LEAN CONCRETE 50 mm');v.note(f,b+100,nx,b+4*k+30,'COMPACTED SAND 100 mm');
+ const sec=(t,w,h,bars,tie,mid)=>{v=mk(t);v.r('CONC',0,0,w,h,{fill:'#eee'});v.r('EQ',30,30,w-60,h-60);rot(v,num(bars)/(mid?1:2),45,45,w-90,h-90);v.dx([0,w],-4*k);v.dy([0,h],-4*k);v.note(w-45,45,w+5*k,30,bars+(mid?' TOP':''));if(mid)v.note(w-45,h-45,w+5*k,h-30,bars+' BOTTOM');v.note(w-30,h*.5,w+5*k,h*.5,tie)};
+ sec('BEAM B1',S.bw,S.bh,S.r5,S.r6,1);sec('COLUMN C1',S.cs,S.cs,S.r3,S.r4);
+ v=mk('SLAB S1');const w=1800;v.r('CONC',0,S.ts,S.bw,S.bh-S.ts,CF);v.r('CONC',w-S.bw,S.ts,S.bw,S.bh-S.ts,CF);v.r('CONC',0,0,w,S.ts,{fill:'#eee'});[30,S.ts-30].forEach(y=>{v.l('EQ',40,y,w-40,y);for(let x=150;x<w-50;x+=300)v.c('EQ',x,y+(y<S.ts/2?12:-12),8,{fill:'#a32a12'})});v.dy([0,S.ts],-3*k);v.note(w*.45,30,w*.55,-5*k,'TOP '+S.r7+' EACH WAY');v.note(w*.45,S.ts-30,w*.5,S.ts+6*k,'BOTTOM '+S.r7+' EACH WAY');
+ return A}
+const levR=(v,k,lvl,x0,x)=>{let last=-1e9;lvl.forEach(([z,s])=>{const ty=Math.max(-z-.6*k,last+2.9*k);last=ty;v.l('GRID',x0,-z,x+16*k,-z,{dash:1,w:.6});const a=x+16*k;v.pg('TEXT',[[a-1.1*k,-z-2*k],[a+1.1*k,-z-2*k],[a,-z]],{fill:'#1b1f33'});v.q.push(T('TEXT',a+2*k,ty,2.2*k,s))});const z=lvl.map(l=>-l[0]).reverse();v.dy(z,x+5*k);if(z.length>2)v.dy([z[0],z.at(-1)],x+10*k)};
+const slab=(v,a,b)=>{v.r('CONC',a,0,b-a,150,{fill:'#ececec'});for(let x=a+60,i=0;x<b-30;x+=170,i++)v.c('GRID',x,40+(i*37)%80,9)},foot=(v,x)=>{v.r('STEEL',x-100,-12,200,12,{fill:'#1f4fa0'});[-75,75].forEach(d=>v.l('STEEL',x+d,-35,x+d,90))};
+const matV=(k,g)=>{let v=Vw(k,g,'');v.nt=1;[['MATERIAL','','',''],['A','SQUARE','75x75x3.2 mm.','POST'],['B','C CHANNEL','75x40x5x7 mm.','RAIL'],...(g.tie?[['C','ANGLE','50x50x5 mm.','TIE, TRAY']]:[])].forEach((w,i)=>{const X=[0,12,37,69,92],y=i*7*k;if(!i){v.r('TEXT',0,0,92*k,7*k);v.t(46*k,4.8*k,'MATERIAL',2.8)}else w.forEach((t,j)=>{v.r('TEXT',X[j]*k,y,(X[j+1]-X[j])*k,7*k);v.t((X[j]+X[j+1])/2*k,y+4.6*k,t,2.1)})});v.q.push(T('TEXT',0,-7*k,2.1*k,'Note:'),T('TEXT',0,-3*k,2.1*k,'All steel members galvanized and painted.'));return v};
+// the steel support on its own, with the level of every rail and tie
+function frameV(k,g){const A=[],rl=g.rl,H=g.PH,xs=Array.from({length:g.per+1},(_,i)=>i*rl/g.per),pr=g.rw?[0,g.rw]:g.bp?[-g.tie,0]:[0],m=x=>'+'+(x/1000).toFixed(3),a=g.rw-g.tie,bal=(v,x,y,tx,ty,t)=>{v.l('TEXT',x,y,tx,ty);v.c('TEXT',tx,ty,2.2*k,{fill:'#fff'});v.t(tx,ty+.8*k,t,2.2)};
+ let v=Vw(k,g,'SUPPORT FRAME TOP VIEW');xs.forEach(x=>v.r('STEEL',x-25,a,50,g.tie));pr.forEach(y=>v.r('STEEL',0,y-20,rl,40));xs.forEach(x=>pr.forEach(y=>{v.r('STEEL',x-100,y-100,200,200);v.r('STEEL',x-37,y-37,75,75,{fill:'#1f4fa0'})}));v.dx(xs,g.rw+100+4*k);v.dx([0,rl],g.rw+100+8*k);v.dy([a,g.rw],-100-3*k);A.push(v,matV(k,g));
+ const R=railZ(g).sort((x,y)=>y-x);v=Vw(k,g,'SUPPORT FRAME FRONT VIEW');slab(v,-600,rl+600);R.forEach(z=>v.r('STEEL',0,-z-37,rl,75,{fill:'#fff'}));xs.forEach(x=>{v.r('STEEL',x-37,-H,75,H,{fill:'#fff'});foot(v,x)});
+ levR(v,k,[[H,m(H)+' TOP COLUMN'],...R.map((z,i)=>[z,m(z)+(i<g.tiers.length*2?' SUPPORT INVERTER':FB()&&[S.ft-40,S.ft-S.fh2+40].includes(z)?' SUPPORT FUSE BOX':' SUPPORT RTU')]),[0,'+0.000']],rl,rl+600);v.dx(xs,150+5*k);v.dx([0,rl],150+9*k);bal(v,0,-H,0,-H-6*k,'A');bal(v,xs[1]/2,-R[0]-37,xs[1]/2,-H-6*k,'B');A.push(v);
+ v=Vw(k,g,'SUPPORT FRAME SIDE VIEW');slab(v,a-300,g.rw+400);if(!g.b2b&&!g.bp)v.l('GRID',a,0,a,-H-300,{dash:1});pr.forEach(y=>{v.r('STEEL',y-37,-H,75,H,{fill:'#fff'});foot(v,y)});g.tz.forEach(z=>v.r('STEEL',a,-z-50,g.tie,50,{fill:'#dbe5f7'}));R.forEach(z=>{v.r('STEEL',g.rw+37,-z-37,40,75);if(g.b2b)v.r('STEEL',-77,-z-37,40,75)});
+ levR(v,k,[[H,m(H)+' TOP COLUMN'],...g.tz.slice(1).map((z,i)=>[z+50,m(z+50)+' SUPPORT TRAY '+(i+1)]),[0,'+0.000']],g.rw+150,g.rw+400);v.dx([a,g.rw],150+5*k);bal(v,g.rw-g.tie/2,-g.tz[1]-25,a-6*k,-g.tz[1]-6*k,'C');A.push(v);return A}
+function rackV(k,g){const rl=g.rl,E=eqp(g),Fb=fbx(g),A=[],H=g.PH,ty=g.b2b?'A':'B',xs=Array.from({length:g.per+1},(_,i)=>i*rl/g.per),rails=railZ(g);
+ const m=x=>'+'+(x/1000).toFixed(2),lvl=[[g.RH,m(g.RH)+' INVERTER'],...(g.st&&S.ni>1?[[g.tiers[0]+S.ih,m(g.tiers[0]+S.ih)+' LOWER INVERTER']]:[]),...(FB()?[[S.ft,m(S.ft)+' DC FUSE BOX']]:[]),[0,'+0.00 m. '+(IN()?'EXISTING FLOOR':'NEW RC SLAB')]];
+ const lev2=(v,x0,x)=>levR(v,k,lvl,x0,x);
+ const xd=(b,mir)=>{const a=[0,...E.filter(e=>e.b==b&&!e.t).flatMap(e=>[e.x,e.x+e.w]),rl];return mir?a.map(x=>rl-x).reverse():a};
+ let v=Vw(k,g,'TOP VIEW SUPPORT INVERTER TYPE '+ty+(g.st&&S.ni>1?' (STACKED)':g.bp?' (FREE STANDING)':''));
+ if(!g.b2b&&!g.bp){[-30,30].forEach(d=>v.l('STEEL',-400,-g.tie+d,rl+400,-g.tie+d));if(IN())v.t(rl/2,-g.tie-1.8*k-30,'EXISTING WALL',1.8);else for(let i=0;i<=2*S.nb;i++){const x=S.bl*i/2+g.x0-g.rx;if(x>-350&&x<rl+350){v.r('STEEL',x-100,-g.tie-100,200,200);v.r('STEEL',x-50,-g.tie-50,100,100,{fill:'#1f4fa0'});v.t(x,-g.tie-100-1*k,'COLUMN',1.6)}}}
+ const pr=g.rw?[0,g.rw]:g.bp?[-g.tie,0]:[0],ya=g.rw-g.tie+(g.tie-g.tw)/2;v.r('EQ',0,ya,rl,g.tw,{fill:'#fff6d8',dash:1});v.t(rl/2,ya+g.tw/2+.7*k,'CABLE TRAY '+g.tw+' mm x '+(g.tz.length-1)+' LEVELS',Math.min(2,g.tw/k*.7));xs.forEach(x=>v.r('STEEL',x-25,g.rw-g.tie,50,g.tie));pr.forEach(y=>v.r('STEEL',0,y-20,rl,40));
+ xs.forEach(x=>pr.forEach(y=>{v.r('STEEL',x-100,y-100,200,200);v.r('STEEL',x-37,y-37,75,75,{fill:'#1f4fa0'})}));
+ E.filter(e=>!e.t).forEach(e=>{const y=e.b?-37-e.d:g.rw+37;e.inv?invT(v,e.x,e.b?-37:g.rw+37,e.b?-1:1,e.w,e.d):v.r('EQ',e.x,y,e.w,e.d,{fill:'#fbe3dc'});v.t(e.x+e.w/2,y+e.d*(e.inv?e.b?.36:.64:.5)+.7*k,e.n,2)});
+ v.dy([g.rw-g.tie,g.rw],rl+100+5*k);v.dx(xd(false),g.rw+37+g.ed+6*k,g.rw+37+g.ed+1*k,1.9);if(g.b2b&&E.some(e=>e.b))v.dx(xd(true),-37-g.ed-4*k,-37-g.ed-1*k,1.9);A.push(v);
+ A.push(matV(k,g));
+ const face=(b,t)=>{const v=Vw(k,g,t),fx=e=>b?rl-e.x-e.w:e.x,on=e=>e.b==b;slab(v,-600,rl+600);rails.forEach(z=>v.r('STEEL',0,-z-37,rl,75,{fill:'#fff'}));xs.forEach(x=>{v.r('STEEL',x-37,-H,75,H,{fill:'#fff'});foot(v,x)});Fb.filter(on).forEach(e=>fbF(v,k,e,fx(e),-e.z-e.h));
+  E.filter(on).forEach(e=>eqF(v,k,e,fx(e),-e.z-e.h,2.2));
+  v.dx(xd(b,b),-g.RH-6*k,-g.RH-1*k,1.9);lev2(v,rl,rl+600);v.dx(xs,150+5*k,null,1.8);v.note(37,-H*.12,-5*k,-H*.12-2*k,'A');v.note(70,-rails[1],-5*k,-rails[1]-5*k,'B');return v};
+ A.push(face(false,'FRONT VIEW'));if(g.b2b&&E.some(e=>e.b)&&(S.ni%2||g.sp||g.rt))A.push(face(true,'BACK VIEW'));
+ v=Vw(k,g,'SIDE VIEW');const lo=g.b2b?-g.ed-250:-Math.max(g.tie,200)-300,hi=g.rw+g.ed+300,rr=(y,x,z,w,h,p)=>v.r(y,x,-(z+h),w,h,p);slab(v,lo,hi);
+ if(!g.b2b&&!g.bp){const h=g.RH+500,x=-g.tie;v.r('STEEL',x-50,-h,50,h,{fill:'#e9eff4'});v.l('TEXT',x-160,-h,x-60,-h);v.l('TEXT',x-60,-h,x-40,-h-60);v.l('TEXT',x-40,-h-60,x-10,-h+60);v.l('TEXT',x-10,-h+60,x+10,-h);v.l('TEXT',x+10,-h,x+110,-h);v.t(x-25+.6*k,-g.RH-250,IN()?'WALL':'COLUMN',1.5,{rot:1})}
+ pr.forEach(y=>{v.r('STEEL',y-37,-H,75,H,{fill:'#fff'});foot(v,y)});tiesV(rr,g,g.rw-g.tie);
+ g.tz.slice(1).forEach(z=>{const L=g.tie,w=g.tw,a=g.rw-g.tie+(L-w)/2;if(w>100){v.l('EQ',a,-z-50,a+w,-z-150);v.l('EQ',a,-z-150,a+w,-z-50)}});
+ [...E,...Fb].filter(e=>e.x<g.pit).forEach(e=>eqS(v,e,e.b?-37:g.rw+37,e.b?-1:1,-e.z-e.h));
+ if(g.tz.length>1){const z=g.tz[1],n=lo-3*k;v.note(g.rw-g.tie+g.tie*.4,-z-100,n,-z-7*k,'CABLE TRAY '+g.tw);v.note(g.rw-g.tie+20,-z-20,n,-z+2*k,'C')}
+ {const a=g.rw-g.tie,b=a+(g.tie-g.tw)/2;v.dx([a,b,b+g.tw,g.rw],150+5*k,null,1.7);v.dx([a,g.rw],150+9*k,null,1.9)}lev2(v,hi-250,hi);A.push(v);return A}
+function plateV(k,g){return[['PL1 - ROOM COLUMN',200,12,100,'TUBE 100x100x3.2',0],['PL2 - INVERTER SUPPORT',200,8,75,'TUBE 75x75x3.2',0],['PL3 - WALL PIPE',150,8,60.5,'PIPE 60.5x2.3',1]].slice(IN()?1:0,IN()&&S.fen!='1'?2:3).flatMap(([t,p,th,s,n,rd])=>{const v=Vw(k,g,t+' PLAN'),o=(p-s)/2;v.r('CONC',-25,-25,p+50,p+50);v.r('STEEL',0,0,p,p);rd?v.c('STEEL',p/2,p/2,s/2):(v.r('STEEL',o,o,s,s),v.r('STEEL',o+3,o+3,s-6,s-6));for(const x of[25,p-25])for(const y of[25,p-25])v.c('EQ',x,y,7);v.dx([0,25,p-25,p],-25-3*k);v.dx([0,p],-25-7*k);v.dy([0,25,p-25,p],-25-3*k);v.note(p-25,25,p+25+4*k,10,'EXPANSION BOLT|4-M12');v.note(p,p*.6,p+25+4*k,p*.6,`PLATE ${p}x${p}x${th} mm`);v.note(o+s,p*.75,p+25+4*k,p+10,'WELD ALL AROUND 3 mm');
+ const w=Vw(k,g,t+' SECTION');w.r('SOIL',-80,0,p+160,130,{fill:'#eee'});w.r('CONC',-25,-75,p+50,75,{fill:'#f6f6f6'});w.r('STEEL',0,-th,p,th,{fill:'#1f4fa0'});w.r('STEEL',o,-230,s,230-th,{fill:'#fff'});for(const x of[25,p-25])w.r('EQ',x-6,-40,12,140,{fill:'#a32a12'});w.dy([-75,0,100],-80-3*k);w.note(o+s,-180,p+25+4*k,-180,n+' mm');w.note(p+25,-50,p+25+4*k,-70,'CONCRETE GROUT');w.note(p-25,80,p+25+4*k,60,'EPOXY ANCHOR 100 mm');return[v,w]})}
+const SCL=[5,7.5,10,15,20,25,30,40,50,60,75,100,125,150,200,250,300,400];
+const tw=(s,h)=>[...String(s)].filter(c=>!/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/.test(c)).length*h*.6;
+function bbox(q){let a=1e9,b=1e9,c=-1e9,d=-1e9;const f=(x,y)=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)};for(const e of q){const p=e.p;if(e.t=='l'){f(p[0],p[1]);f(p[2],p[3])}else if(e.t=='r'){f(p[0],p[1]);f(p[0]+p[2],p[1]+p[3])}else if(e.t=='c'){f(p[0]-p[2],p[1]-p[2]);f(p[0]+p[2],p[1]+p[2])}else if(e.t=='p')p.forEach(z=>f(...z));else{const w=tw(e.en,e.h);if(e.rot){f(p[0]-e.h,p[1]-w/2);f(p[0],p[1]+w/2)}else{const x=p[0]-(e.mid?w/2:e.end?w:0);f(x,p[1]-e.h);f(x+w,p[1])}}}return[a,b,c,d]}
+const mv=(e,x,y)=>({...e,p:e.t=='l'?[e.p[0]+x,e.p[1]+y,e.p[2]+x,e.p[3]+y]:e.t=='p'?e.p.map(z=>[z[0]+x,z[1]+y]):[e.p[0]+x,e.p[1]+y,...e.p.slice(2)]});
+function sheet(n,g){const i=shl()[n],gen=[k=>IN()?[planI(k,g)]:[...(GR()?[]:[planV(k,g,'g','GROUND FLOOR PLAN')]),planV(k,g,'f',GR()?'FLOOR PLAN':'2ND FLOOR PLAN'),planV(k,g,'roof','ROOF PLAN')],k=>IN()?[elevI(k,g,0),elevI(k,g,1)]:[longV(k,g,{title:'ELEVATION 1'}),shortV(k,g,{title:'ELEVATION 2'}),longV(k,g,{title:'ELEVATION 3',m:1}),...(ATT()?[]:[shortV(k,g,{title:'ELEVATION 4',m:1})])],k=>[longV(k,g,{title:'SECTION A',cut:1}),shortV(k,g,{title:'SECTION B',cut:1,m:1})],k=>[strV(k,g,'f','FOUNDATION PLAN'),strV(k,g,'b',GR()?'GROUND BEAM PLAN':'2ND FLOOR BEAM PLAN'),strV(k,g,'r','ROOF FRAMING PLAN')],k=>detV(k,g),k=>rackV(k,g),k=>plateV(k,g),k=>frameV(k,g)][i],W=394,H=273;
+ for(const k of SCL){const vs=gen(k).map(v=>{const b=bbox(v.q);return{v,b,w:(b[2]-b[0])/k,h:(b[3]-b[1])/k+11}}),rows=[];let r;for(const o of vs){if(!r||r.w+o.w+8>W)rows.push(r={a:[],w:-8,h:0});r.a.push(o);r.w+=o.w+8;r.h=Math.max(r.h,o.h)}
+  const th=rows.reduce((s,r)=>s+r.h,0)+(rows.length-1)*5;if((rows.some(r=>r.w>W)||th>H)&&k!=SCL.at(-1))continue;
+  const q=[],gy=Math.max(0,(H-th)/(rows.length+1));let y=12+gy;for(const r of rows){const gx=Math.max(0,(W-r.w)/(r.a.length+1));let x=12+gx;for(const o of r.a){q.push(...o.v.q.map(e=>mv(e,x*k-o.b[0],(y+r.h-o.h)*k-o.b[1])));const cx=(x+o.w/2)*k,ty=(y+r.h-6)*k,hw=tw(o.v.title,3.4)/2*k;if(!o.v.nt)q.push(T('TEXT',cx,ty,3.4*k,o.v.title,{mid:1}),L('TEXT',cx-hw,ty+k,cx+hw,ty+k),T('TEXT',cx,ty+3.8*k,2.1*k,`SCALE 1:${k} (A3)`,{mid:1}));x+=o.w+8+gx}y+=r.h+5+gy}
+  return{q:[...q,...frame(k)],b:[0,0,420*k,297*k],w:.18*k,k}}}
+const frame=k=>[R('FRAME',8*k,8*k,404*k,281*k,{w:3})];
+function stLoad(g){const trib=S.bl*(S.nb>1?1:.5)*S.dp/2/1e6,c=2.4,m=x=>x/1000,sl=trib*m(S.ts)*c,bm=m(S.bw)*m(S.bh-S.ts)*(m(S.bl)*(S.nb>1?1:.5)+m(S.dp)/2)*c,co=m(S.cs)**2*m(FL()+FD())*c,ft=m(S.fw)**2*(m(S.fh)*c+m(FD())*1.8),live=trib*S.ll/1000,rf=.08*m(S.bl)*(m(S.dp)/2+m(S.oh));return sl+bm+co+ft+live+rf}
+function stChecks(){const g=sg(),c=[],a=(k,t)=>c.push([k,t]),f=x=>nf(x),M=MDL[S.mdl];
+ a(g.fits?'ok':'bad',g.fits?`วางอินเวอร์เตอร์ ${S.ni} เครื่อง${S.sp=='1'?' ตู้ Service panel':''}${S.rt=='1'?' ตู้ RTU':''}${MD()?' ตู้ PV-MDB':''} ได้พอดีห้อง ไม่ทับกัน`:'อุปกรณ์วางไม่พอดีห้อง ให้ลดจำนวนเครื่องหรือระยะเว้น');
+ [['หน้าเครื่องถึงผนังหรือตู้',g.side,S.cl],[g.Y.l.length?'ปลายแถวซ้ายถึงหน้าตู้':'ปลายแถวซ้ายถึงผนัง',g.gL,g.Y.l.length?S.cl:S.ce],[g.Y.R.length?'ปลายแถวขวาถึงหน้าตู้':'ปลายแถวขวาถึงผนัง',g.gR,g.Y.R.length?S.cl:S.ce],['เหนือเครื่อง',(IN()?S.bc:S.ch)-g.RH,S.ct]].forEach(([n,x,q])=>a(x>=q-1?'ok':'bad',`ระยะ${n} ${f(x)} มม. (ต้องการ ${f(q)} มม.)`));
+ if(M){const no=M.no.filter(k=>!(k=='cv'&&!g.st||k=='ck'&&!g.b2b||k=='cw'&&g.b2b));if(no.length){const D=Object.fromEntries(SG.find(g=>g[1][0][0]=='iw')[1].map(x=>[x[0],x[1].replace(/ \(.*\)/,'')]));a('warn',`ต้องเทียบกับคู่มือ ${M.n} ก่อนใช้: ${no.map(k=>D[k]+' '+f(S[k])+(k=='kw'?' kW':' มม.')).join(', ')}`)}
+  if(M.b2&&g.b2b&&S.ni>1)a('warn',M.b2);if(M.wl&&!g.b2b&&(IN()&&S.fen!='1'||ISO()||ATT()&&!g.bp&&S.wal=='iso'))a('warn','คู่มือรุ่นนี้ไม่แนะนำให้ติดตั้งชิดผนังทึบ ถ้าจำเป็นต้องทำแผ่นกั้นแยกลมเข้าออก');
+  const u=g.tiers[0]-(FB()?S.ft:0);if(M.lo&&u>M.lo)a('warn',`คู่มือแนะนำให้ใต้เครื่องสูง 600 ถึง ${M.lo} มม. แบบนี้ ${f(u)} มม. ลดได้ที่ช่องหลังเครื่องสูงจากพื้น`)}else a('warn','เป็นรุ่นที่กำหนดเอง ให้ใส่ขนาดและระยะเว้นตามคู่มือ');
+ if(g.st&&S.ni>1)a('warn',M?.st||'ติดตั้งบนล่าง ลมร้อนจากเครื่องล่างอาจเข้าเครื่องบน ต้องตรวจว่าคู่มือของรุ่นนี้อนุญาต');
+ a(g.tw*(g.tz.length-1)>=g.tot?'ok':'bad',`รางเคเบิลกว้าง ${f(g.tw)} มม. ${g.tz.length-1} ชั้น สำหรับ ${S.ni} เครื่อง (ต้องการรวม ${f(g.tot)} มม.) โครงหลังลึก ${f(g.tie)} มม.`);a('warn','ความกว้างรางเป็นค่าประมาณตามจำนวนเครื่อง ให้ตรวจกับขนาดและจำนวนสายจริง');
+ if(!g.b2b)a('warn',!g.bp?'ขาตั้ง TYPE B ยึดกับเสาหรือผนังด้านหลัง ให้วิศวกรตรวจจุดยึดและกำลังของเสาหรือผนัง':'ด้านหลังไม่มีเสาหรือผนังให้ยึด โปรแกรมจึงเพิ่มเสาหลังให้ขาตั้งยืนเองได้ ให้วิศวกรตรวจความมั่นคง');
+ if(!IN()&&S.rs<5)a('warn','หลังคาชันน้อยกว่า 5 องศา ให้ตรวจความชันต่ำสุดของแผ่นหลังคาที่ใช้และจุดรั่วซึม');
+ if(FB()){const x=g.tiers[0]-S.ft;a(x>=S.cb?'ok':'bad',`ระยะใต้เครื่องถึงหลังตู้ DC fuse box ${f(x)} มม. (ต้องการ ${f(S.cb)} มม.)${x<S.cb?' ให้ยกเครื่องสูงขึ้นหรือลดระดับตู้':''}`);if(S.ft-S.fh2<200)a('bad','ตู้ DC fuse box ต่ำเกินไปหรือจมพื้น')}
+ const Q=S.ni*S.kw*.015,air=Q/(1.2*1.005*10)*3600;if(ISO()||IN())a('warn',`ความร้อนจากอินเวอร์เตอร์ราว ${nf(Q,1)} kW (คิดสูญเสีย 1.5%) ถ้าระบายด้วยลมให้ร้อนขึ้นไม่เกิน 10°C ต้องใช้ลมประมาณ ${f(Math.ceil(air/100)*100)} ลบ.ม./ชม.${ISO()?' ผนัง ISOwall ปิดทึบ ต้องเพิ่มพัดลม บานเกล็ด หรือแอร์':''}`);
+ if(IN()){if(S.fen=='1'&&S.hf<1800)a('warn','รั้วสูงไม่ถึง 1,800 มม. ปีนข้ามได้ง่าย');if(S.fen!='1')a('warn','ไม่มีรั้ว ต้องจำกัดผู้เข้าถึงด้วยวิธีอื่น เช่น ห้องล็อกและป้ายเตือน');a('warn','ตรวจกำลังรับน้ำหนักของพื้นอาคารเดิมก่อนติดตั้ง');return c}
+ if(ATT())a('warn','ฐานรากแนวกริด 1 อยู่ชิดอาคารลูกค้า ต้องตรวจฐานรากเดิม รอยต่อกันน้ำ และข้อกำหนดกันไฟของผนังอาคาร');
+ if(!GR()){a(g.rh<=200?'ok':'warn',`บันได ${g.nr} ขั้น ลูกตั้ง ${nf(g.rh,1)} มม. ลูกนอน ${g.tr} มม.`);
+ if(g.y0<-S.oh)a('warn','ปลายบันไดยื่นพ้นชายคา ตรวจพื้นที่หน้าบันได');
+ if(FL()-S.bh<1900)a('warn',`ใต้คานชั้นล่างเหลือ ${f(FL()-S.bh)} มม. ต้องก้มเดินผ่าน`)}else a('warn','พื้นห้องอยู่ใกล้ระดับดิน ต้องตรวจระดับน้ำท่วมและทางระบายน้ำรอบห้อง');
+ if(MD()&&S.mh+100>S.ch)a('bad','ตู้ PV-MDB สูงเกินระดับหัวเสา');
+ const p=stLoad(g);a(p<=S.pc?'ok':'bad',`น้ำหนักลงเข็มต้นที่หนักสุดราว ${nf(p,1)} ตัน เทียบกับ ${S.pc} ตัน (คิดหยาบ ไม่รวมแรงลม แผ่นดินไหว และน้ำหนักตู้แบบจุด)`);
+ if(S.fw<S.pz+300)a('warn','ฐานรากแคบเมื่อเทียบกับเสาเข็ม ขอบคอนกรีตเหลือไม่ถึง 150 มม.');
+ a('warn','ขนาดหน้าตัดและเหล็กเสริมเป็นค่าที่กรอก โปรแกรมไม่ได้คำนวณกำลังรับแรง');return c}
+const eqRows=g=>[['อินเวอร์เตอร์',S.mdl?MDL[S.mdl].n:`${S.iw} × ${S.ih} × ${S.it} มม.`,S.ni+' เครื่อง'],...(MD()?[['ตู้ PV-MDB',`${S.mw} × ${S.md} × ${S.mh} มม.`,'1 ตู้']]:[]),...(S.sp=='1'?[['ตู้ Service panel',`${S.vw} × ${S.vt} × ${S.vh} มม.`,'1 ตู้']]:[]),...(S.rt=='1'?[['ตู้ RTU',`${S.uw} × ${S.ut} × ${S.uh} มม.`,'1 ตู้']]:[]),...(S.sp=='1'&&!g.sp?[['ขาตั้งตู้ Service panel','Tube 75×75×3.2 มม. 2 ต้น','4.0 ม.']]:[]),['เสาขาตั้งอินเวอร์เตอร์','Tube 75×75×3.2 มม.',nf(g.cy.length*(g.per+1)*g.PH/1000,1)+' ม.'],['รางรับอินเวอร์เตอร์','C 75×40×5×7 มม.',nf((g.b2b?2:1)*railZ(g).length*g.rl/1000,1)+' ม.'],...(g.tie?[['รางเคเบิล',`กว้าง ${g.tw} มม. ${g.tz.length-1} ชั้น`,nf((g.tz.length-1)*g.rl/1000,1)+' ม.'],['เหล็กยึดขาตั้งและรับรางเคเบิล','L 50×50×5 มม.',nf((g.per+1)*g.tz.length*g.tie/1000,1)+' ม.']]:[]),...(FB()?[['ตู้ DC fuse box',`${S.fw2} × ${S.fh2} × ${S.fd2} มม.`,S.ni+' ตู้']]:[])];
+function inQty(g){const per=2*(g.L0+S.dp)/1000,posts=2*(2*S.nb+1)+2;return{g,rows:[...eqRows(g),['แผ่นฐาน PL2','พร้อมพุก M12 แผ่นละ 4 ตัว',g.cy.length*(g.per+1)+' ชุด'],...(MD()?[['คอนกรีตฐานตู้ PV-MDB','หนา 100 มม.',nf((S.md+200)*(S.mw+200)*100/1e9,2)+' ลบ.ม.']]:[]),...(S.fen=='1'?[['รั้วตาข่ายถัก','No.10 ช่อง 1.5 นิ้ว รวมประตู',nf(per*S.hf/1000,1)+' ตร.ม.'],['เสารั้ว','Pipe 60.5×2.3 มม. พร้อมแผ่นฐาน PL3',posts+' ต้น']]:[])]}}
+function stQty(){const g=sg();if(IN())return inQty(g);const m=x=>x/1000,n=g.nf,L0=m(g.L0),D0=m(S.dp),beam=2*L0+(S.nb+1)*D0+(GR()?0:3*m(SW())+m(LD())),sec=m(S.bw)*m(S.bh-S.ts),slab=(L0+m(S.cs))*(D0+m(S.cs))+m(SW())*m(LD()),v={f:n*m(S.fw)**2*m(S.fh),c:n*m(S.cs)**2*m(FD()+FL()-S.bh),b:beam*sec,s:slab*m(S.ts)};
+ v.st=GR()?0:m(SW())*(m(Math.hypot(g.run,FL()-g.pad))*.18+(g.nr-1)*m(g.tr)*m(g.rh)/2);const rl=m(g.XR-SW()+S.oh),sh=g.shed,sl=(D0/2+m(S.oh))/Math.cos(S.rs*Math.PI/180),rise=sh?m(g.tcH-g.tc):0,nr=2*S.nb+1+(S.oh?ATT()?1:2:0),np=sh?Math.ceil(2*sl):2*Math.ceil(sl/1);
+ const ew=ATT()?0:1,wall=(2*L0+ew*D0+m(g.y1))*m(S.ch)+rise*L0+(ew*D0+D0)*rise/2,M=x=>nf(x,1)+' ม.',C=x=>nf(x,2)+' ลบ.ม.';
+ return{tot:v.f+v.c+v.b+v.s+v.st,area:slab,g,rows:[...eqRows(g),['เสาเข็ม',`${S.pz} × ${S.pz} มม. รับได้ ${S.pc} ตัน/ต้น`,n+' ต้น'],['คอนกรีตฐานราก F1',`${S.fw} × ${S.fw} × ${S.fh} มม. ${n} ฐาน`,C(v.f)],['คอนกรีตเสา C1',`${S.cs} × ${S.cs} มม.`,C(v.c)],['คอนกรีตคาน B1',`${S.bw} × ${S.bh} มม. ไม่นับส่วนซ้อนพื้น`,C(v.b)],['คอนกรีตพื้น S1',`หนา ${S.ts} มม.`,C(v.s)],...(GR()?[]:[['คอนกรีตบันได','ท้องบันไดหนา 180 มม. โดยประมาณ',C(v.st)]]),['เสาเหล็ก','Tube 100×100×3.2 มม.',M((2*(S.nb+1)+1)*m(S.ch)+(S.nb+1.5)*rise)],['เสาท่อผนัง','Pipe 60.5×2.3 มม. เฉพาะเสากลางช่วง',M((2*S.nb+ew)*m(S.ch)+(S.nb+ew/2)*rise)],['คานเหล็กหลังคา','Tube 150×75×6 มม.',M(2*rl+(S.nb+1)*D0/(sh?Math.cos(S.rs*Math.PI/180):1))],[sh?'จันทัน':'จันทันและอกไก่','Tube 100×50×2.3 มม.',M(nr*2*sl+(sh?0:rl))],['แป','C 100×50×20×2.3 มม.',M(np*rl)],['แผ่นหลังคาเมทัลชีท',sh?'ลาดด้านเดียว ไม่เผื่อทาบ':'รวมสองด้าน ไม่เผื่อทาบ',nf(2*sl*rl,1)+' ตร.ม.'],[ISO()?'ผนัง ISOwall':'ผนังตาข่ายถัก',(ISO()?'ความหนาตามผู้ออกแบบ':'No.10 ช่อง 1.5 นิ้ว')+' รวมประตู ไม่รวมหน้าจั่ว',nf(wall+m(LD())*m(S.ch),1)+' ตร.ม.'],['แผ่นฐาน PL1 / PL2 / PL3','พร้อมพุก M12 แผ่นละ 4 ตัว',`${2*(S.nb+1)+1} / ${g.cy.length*(g.per+1)} / ${2*S.nb+ew} ชุด`]]}}
+
+/* ---------- vector PDF, A3; non-ASCII strings become small images because the built-in font is Latin only ---------- */
+async function toPDF(list){await document.fonts?.ready;const enc=new TextEncoder,out=[],off=[];let pos=0;const w=x=>{const b=typeof x=='string'?enc.encode(x):x;out.push(b);pos+=b.length},obj=[],add=o=>obj.push(o),cv=document.createElement('canvas'),cx=cv.getContext('2d'),rgb=h=>{h=h.length==4?'#'+[...h.slice(1)].map(c=>c+c).join(''):h.slice(0,7);return[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(' ')},N=x=>x.toFixed(2);
+ add('<</Type/Catalog/Pages 2 0 R>>');add('');add('<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>');const kids=[],PW=1190.55,PH=841.89;
+ for(const s of list){const[bx,by,bw,bh]=s.b,z=Math.min(PW/bw,PH/bh),ox=(PW-bw*z)/2,oy=(PH-bh*z)/2,X=x=>N(ox+(x-bx)*z),Y=y=>N(PH-oy-(y-by)*z),im=[],o=['1 J 1 j'];
+  for(const e of s.q){const p=e.p,col=rgb(e.col||LAY[e.y][0]),solid=e.fill&&e.fill!='none'&&e.fill.length<9;o.push(col+' RG '+N(s.w*z*(e.w||1))+' w '+(e.dash?`[${N(s.w*z*8)} ${N(s.w*z*5)}] 0 d`:'[] 0 d'));if(solid)o.push(rgb(e.fill)+' rg');const op=solid?'B':'S';
+   if(e.t=='l')o.push(`${X(p[0])} ${Y(p[1])} m ${X(p[2])} ${Y(p[3])} l S`);
+   else if(e.t=='r')o.push(`${X(p[0])} ${Y(p[1]+p[3])} ${N(p[2]*z)} ${N(p[3]*z)} re ${op}`);
+   else if(e.t=='p')o.push(p.map((a,i)=>`${X(a[0])} ${Y(a[1])} ${i?'l':'m'}`).join(' ')+' h '+op);
+   else if(e.t=='c'){const[a,b,r]=p,h=r*.5523;o.push(`${X(a+r)} ${Y(b)} m `+[[a+r,b+h,a+h,b+r,a,b+r],[a-h,b+r,a-r,b+h,a-r,b],[a-r,b-h,a-h,b-r,a,b-r],[a+h,b-r,a+r,b-h,a+r,b]].map(c=>`${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(c[4])} ${Y(c[5])} c`).join(' ')+' '+op)}
+   else if(e.en!==''){const h=e.h*z,str=String(e.en);if(/^[\x20-\x7e]*$/.test(str)){cx.font='100px Helvetica,Arial,"Liberation Sans",sans-serif';const tl=cx.measureText(str).width/100*h,d=e.mid?tl/2:e.end?tl:0;o.push(`${col} rg BT /F1 ${N(h)} Tf ${e.rot?`0 1 -1 0 ${X(p[0])} ${N(+Y(p[1])-d)}`:`1 0 0 1 ${N(+X(p[0])-d)} ${Y(p[1])}`} Tm (${str.replace(/[\\()]/g,'\\$&')}) Tj ET`)}
+    else{const f='64px Anuphan,"Noto Sans Thai",Thonburi,Tahoma,sans-serif';cx.font=f;cv.width=Math.ceil(cx.measureText(str).width)+4;cv.height=110;cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,110);cx.fillStyle=LAY[e.y][0];cx.font=f;cx.fillText(str,2,80);const d=Uint8Array.from(atob(cv.toDataURL('image/jpeg',.95).split(',')[1]),c=>c.charCodeAt(0)),iw=cv.width/64*h,ih=110/64*h;im.push([d,cv.width]);o.push(`q ${N(iw)} 0 0 ${N(ih)} ${N(+X(p[0])-(e.mid?iw/2:e.end?iw:0))} ${N(+Y(p[1])-30/64*h)} cm /I${im.length-1} Do Q`)}}}
+  const st=enc.encode(o.join('\n')),ids=im.map(([d,wd])=>add([`<</Type/XObject/Subtype/Image/Width ${wd}/Height 110/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>`,d]));const c=add([`<</Length ${st.length}>>`,st]);kids.push(add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW} ${PH}]/Contents ${c} 0 R/Resources<</Font<</F1 3 0 R>>/XObject<<${ids.map((n,i)=>`/I${i} ${n} 0 R`).join('')}>>>>>>`))}
+ obj[1]=`<</Type/Pages/Kids[${kids.map(k=>k+' 0 R').join(' ')}]/Count ${kids.length}>>`;w('%PDF-1.4\n');obj.forEach((o,i)=>{off.push(pos);w(`${i+1} 0 obj\n`);if(Array.isArray(o)){w(o[0]+'\nstream\n');w(o[1]);w('\nendstream')}else w(o);w('\nendobj\n')});const xr=pos;w(`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+off.map(x=>String(x).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(out,{type:'application/pdf'})}
+
+const RANGE={},OPT={},TXT=[];SG.forEach(g=>g[1].forEach(f=>{if(Array.isArray(f[2]))OPT[f[0]]=f[2].map(o=>o[0]);else if(f[2]==='')TXT.push(f[0]);else if(typeof f[2]=='number')RANGE[f[0]]=[f[2],f[3]]}));for(const c of CH)OPT[c[0]]=c[2].map(o=>o[0]);OPT.site=['','in','out'];OPT.pp=SPOT.map(x=>x[0]).filter(Boolean);OPT.rp=OPT.pp;OPT.mp=OPT.pp.filter(x=>x!='K');OPT.mdl=['',...Object.keys(MDL)];RANGE.ni=[1,24];RANGE.rs=[2,35];for(const k of['nb','ni'])RANGE[k].int=1;
+const clean=o=>{const r={...SDEF};if(!o||typeof o!='object')return r;
+ for(const k in RANGE){const v=o[k];if(typeof v=='number'&&isFinite(v)){r[k]=Math.min(RANGE[k][1],Math.max(RANGE[k][0],v));if(RANGE[k].int)r[k]=Math.round(r[k])}}
+ for(const k in OPT)if(OPT[k].includes(o[k]))r[k]=o[k];
+ for(const k of TXT)if(typeof o[k]=='string')r[k]=o[k].slice(0,60);r.sh=Math.min(r.site=='in'?4:7,Math.max(0,o.sh|0));if(!r.pp)r.pp='K';if(!r.mp)r.mp='rm';if(o.sz===undefined&&['nb','bl','dp','ch'].some(k=>o[k]!==undefined&&o[k]!=SDEF[k]))r.sz='0';
+ // saves made before the user's manual pages arrived: move values still at the old default to the manual's
+ const f=(k,a,b)=>{if(o[k]===a)r[k]=b};if(!(o.dv>=13)&&r.mdl=='s125'){f('ig',600,800);f('ct',500,600)}if(o.dv===undefined){f('fd2',190,165);if(r.mdl=='h330'){f('ce',800,600);f('cl',900,1000);f('ct',500,200)}}return r};
+let S,hist=[],last='',cur;
+try{S=clean(JSON.parse(localStorage.getItem('solar-v1')))}catch{S=clean()}
+
+const fld=([k,l,a,b,w])=>(h=>w?h.replace('<label',`<label data-site="${w}"`):h)(a===''?`<label class="w">${l}<input id="${k}" maxlength="60"></label>`:typeof a=='object'?`<label>${l}<select id="${k}">${a.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`:`<label>${l}<input id="${k}" type="number" step="any" min="${a}" max="${b}" inputmode="decimal"></label>`);
+const GRP=[['โครงห้อง',['sz','sw','cs']],['โครงอินเวอร์เตอร์',['iw','tw']],['อุปกรณ์เพิ่มเติม',['fw2','mw','vw','uw'],'eq']];
+const PANEL=(()=>{
+const seg=k=>{const[,l,o,w]=CH.find(c=>c[0]==k);return`<div ${w?`data-site="${w}"`:''}><p class="lab">${l}</p><div class="seg">${o.map(x=>`<button data-k="${k}" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div>`},
+spot=(k,w)=>`<div data-site="${w}"><p class="lab">ตำแหน่งในแปลน</p><div class="seg spot">${SPOT.map(([v,t])=>!v||v=='K'&&k=='mp'?`<span>${v?'เครื่อง':t}</span>`:`<button data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`,
+card=(h,...x)=>x.join('');
+return[card('โครงห้อง','<div><p class="lab">สถานที่ติดตั้ง</p><div class="seg"><button data-k="site" data-v="in">Indoor</button><button data-k="site" data-v="out">Outdoor</button></div></div>',...['fen','bs','att','wal','rf','hs'].map(seg),'<label class="qty" data-site="out">ความชันหลังคา (องศา)<input id="rs" type="number" min="2" max="35" step="any" inputmode="decimal"></label>'),
+card('โครงอินเวอร์เตอร์',`<label>ประเภทอินเวอร์เตอร์<select id="mdl">${Object.keys(MDL).map(k=>`<option value="${k}">${MDL[k].n}</option>`).join('')}<option value="">รุ่นอื่น กำหนดขนาดเอง</option></select></label>`,'<label class="qty">จำนวนเครื่อง<input id="ni" type="number" min="1" max="24" step="1" inputmode="numeric"></label>',seg('arr'),'<p class="note" id="src"></p>'),
+card('อุปกรณ์เพิ่มเติม',seg('fb'),`<div class="eq">${seg('mdb')}${spot('mp','mdb')}</div>`,`<div class="eq">${seg('sp')}${spot('pp','sp')}</div>`,`<div class="eq">${seg('rt')}${spot('rp','rt')}</div>`)]})();
+$('form').innerHTML='<div id="opt"><div class="tabs" role="tablist">'+GRP.map(([h],i)=>`<button role="tab" id="tab${i}" aria-controls="grp${i}" data-tab="${i}">${h}</button>`).join('')+'</div>'+GRP.map(([h,ks],i)=>`<section class="grp" role="tabpanel" id="grp${i}" aria-labelledby="tab${i}">${PANEL[i]}<div>${ks.map(q=>SG.find(g=>g[1][0][0]==q)).map(g=>`<details ${g[2]?`data-site="${g[2]}"`:''}><summary>${g[0]}</summary><div class="f">${g[1].map(fld).join('')}</div></details>`).join('')}</div></section>`).join('')+'</div>';
+const tab=i=>GRP.forEach((_,j)=>{$('grp'+j).hidden=i!=j;$('tab'+j).setAttribute('aria-selected',i==j);$('tab'+j).tabIndex=i==j?0:-1});tab(0);
+
+const ART={in:'<rect width="320" height="150" fill="#ead9d1"/><path d="M20 40h280v110H20z" fill="#fff"/><path d="M10 40 160 8l150 32z" fill="#b8472a"/><path d="M20 138h280v12H20z" fill="#9a9a9a"/><g fill="#1b2a55"><path d="M70 72h44v30H70zM126 72h44v30h-44z"/></g><path d="M74 102v36M110 102v36M130 102v36M166 102v36" stroke="#1f4fa0" stroke-width="4"/><path d="M206 60h36v78h-36z" fill="#d9714f"/>',out:'<rect width="320" height="150" fill="#ead9d1"/><path d="M0 138h320v12H0z" fill="#8a6a4a"/><path d="M80 46h170v54H80z" fill="#fff" stroke="#1f4fa0" stroke-width="3"/><path d="M60 46 165 12l105 34z" fill="#b8472a"/><path d="M74 100h182v9H74z" fill="#777"/><path d="M84 109h9v29h-9zM160 109h9v29h-9zM237 109h9v29h-9zM30 138v-8h10v-7h10v-7h10v-7h14v29z" fill="#777"/><path d="M104 60h36v24h-36zM150 60h36v24h-36z" fill="#1b2a55"/><path d="M206 56h28v44h-28z" fill="#d9714f"/>'};
+$('setup').innerHTML=`<div class="pick" id="ask"><h2>ติดตั้งอินเวอร์เตอร์ที่ไหน</h2><div class="big">${[['in','Indoor','ในอาคารลูกค้า ใช้พื้นและหลังคาเดิม'],['out','Outdoor','สร้างห้องใหม่นอกอาคาร มีฐานรากและหลังคา']].map(([k,t,d])=>`<button data-k="site" data-v="${k}"><svg viewBox="0 0 320 150" aria-hidden="true">${ART[k]}</svg><b>${t}</b>${d}</button>`).join('')}</div></div>`;
+
+/* ---------- drawing primitives to SVG and DXF ---------- */
+function toSVG({q,b,w}){return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.join(' ')}" font-family="Anuphan,Tahoma,sans-serif"><rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" fill="#fff"/>`+q.map(e=>{const p=e.p,c=e.col||LAY[e.y][0],k=`stroke="${c}" stroke-width="${w*(e.w||1)}"${e.dash?` stroke-dasharray="${w*5} ${w*4}"`:''}${e.op?` opacity="${e.op}"`:''}`;
+ if(e.t=='l')return`<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" ${k} pointer-events="none"/>`;
+ if(e.t=='p')return`<polygon points="${p.map(z=>z.join()).join(' ')}" fill="${e.fill||'none'}" ${k}/>`;
+ if(e.t=='c')return`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${e.fill||'none'}" ${k}/>`;
+ if(e.t=='r')return`<rect x="${p[0]}" y="${p[1]}" width="${p[2]}" height="${p[3]}" fill="${e.fill||'none'}" ${k}/>`;
+ return`<text x="${p[0]}" y="${p[1]}" font-size="${e.h}" fill="${c}" pointer-events="none"${e.mid?' text-anchor="middle"':e.end?' text-anchor="end"':''}${e.rot?` transform="rotate(-90 ${p[0]} ${p[1]})"`:''}>${esc(e.th||e.en)}</text>`}).join('')+'</svg>'}
+// CAD has no paint order, so every line is cut where a later filled shape covers it
+function hideDXF(q){const F=[];q.forEach((e,i)=>{if(e.t=='l'||e.t=='t'||!e.fill||e.fill=='none'||e.fill.length>8)return;const p=e.p,P=e.t=='r'?[[p[0],p[1]],[p[0]+p[2],p[1]],[p[0]+p[2],p[1]+p[3]],[p[0],p[1]+p[3]]]:e.t=='p'?p:Array.from({length:24},(_,j)=>[p[0]+p[2]*Math.cos(j*Math.PI/12),p[1]+p[2]*Math.sin(j*Math.PI/12)]),X=P.map(z=>z[0]),Y=P.map(z=>z[1]);F.push({i,P,a:Math.min(...X),b:Math.min(...Y),c:Math.max(...X),d:Math.max(...Y)})});
+ const inside=(f,x,y)=>{if(x<=f.a||x>=f.c||y<=f.b||y>=f.d)return false;let n=false;const P=f.P;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j],L=(c-a)**2+(d-b)**2||1,t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/L));if(Math.hypot(x-a-t*(c-a),y-b-t*(d-b))<.5)return false;if(b>y!=d>y&&x<(c-a)*(y-b)/(d-b)+a)n=!n}return n};
+ const seg=(i,x,y,u,w)=>{let S=[[0,1]];const dx=u-x,dy=w-y;for(const f of F){if(f.i<=i||Math.max(x,u)<f.a||Math.min(x,u)>f.c||Math.max(y,w)<f.b||Math.min(y,w)>f.d)continue;const T=[0,1],P=f.P;for(let m=0;m<P.length;m++){const[a,b]=P[m],[c,d]=P[(m+1)%P.length],D=dx*(d-b)-dy*(c-a);if(Math.abs(D)<1e-9)continue;const t=((a-x)*(d-b)-(b-y)*(c-a))/D,z=((a-x)*dy-(b-y)*dx)/D;if(t>0&&t<1&&z>-1e-6&&z<1+1e-6)T.push(t)}T.sort((a,b)=>a-b);
+   for(let m=1;m<T.length;m++){const a=T[m-1],b=T[m],h=(a+b)/2;if(b-a<1e-7||!inside(f,x+dx*h,y+dy*h))continue;S=S.flatMap(([p,q])=>q<=a||p>=b?[[p,q]]:[...(p<a?[[p,a]]:[]),...(q>b?[[b,q]]:[])])}if(!S.length)break}
+  const L=Math.hypot(dx,dy);return S.filter(([a,b])=>(b-a)*L>.5||L<=.5).map(([a,b])=>[x+dx*a,y+dy*a,x+dx*b,y+dy*b])};
+ const R=[];q.forEach((e,i)=>{if(e.y=='LABEL'&&e.t=='r')return;const p=e.p,put=P=>P.forEach((z,j)=>seg(i,...z,...P[(j+1)%P.length]).forEach(l=>R.push({t:'l',y:e.y,p:l,dash:e.dash})));if(e.t=='l')seg(i,...p).forEach(l=>R.push({...e,p:l}));else if(e.t=='p')put(p);else if(e.t=='r')put([[p[0],p[1]],[p[0]+p[2],p[1]],[p[0]+p[2],p[1]+p[3]],[p[0],p[1]+p[3]]]);
+  else if(e.t=='c'){if(F.some(f=>f.i>i&&f.a<p[0]+p[2]&&f.c>p[0]-p[2]&&f.b<p[1]+p[2]&&f.d>p[1]-p[2]))put(Array.from({length:24},(_,j)=>[p[0]+p[2]*Math.cos(j*Math.PI/12),p[1]+p[2]*Math.sin(j*Math.PI/12)]));else R.push(e)}
+  else if(!F.some(f=>f.i>i&&inside(f,p[0],p[1]-e.h*.36)))R.push(e)});return R}
+// one file: every sheet side by side in model space, all in real millimetres
+function allDXF(){const g=sg(),q=[];let x=0;shl().forEach((_,i)=>{const s=sheet(i,g);hideDXF(s.q).forEach(e=>q.push({...mv(e,x,-297*s.k),dk:s.k}));x+=440*s.k});return toDXF({q,k:1,cut:1,ks:[...new Set(q.map(e=>e.dk))]})}
+function toDXF({q,k,cut,ks}){if(!cut)q=hideDXF(q);let ls;const o=[],a=(...x)=>{for(let i=0;i<x.length;i+=2)o.push(x[i],typeof x[i+1]=='number'&&x[i]>=10&&x[i]<60?x[i+1].toFixed(3):x[i+1])},uni=s=>[...String(s)].map(c=>c.charCodeAt(0)>126?'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'):c).join('').replace(/[\r\n]/g,' '),line=(y,x1,y1,x2,y2)=>a(0,'LINE',8,y,...(ls?[6,ls===1||ls===true?'DASHED':ls]:[]),10,x1,20,-y1,30,0,11,x2,21,-y2,31,0);
+ a(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$LTSCALE',40,k||1,0,'ENDSEC',0,'SECTION',2,'TABLES',0,'TABLE',2,'LTYPE',70,2+(ks?.length||0),...(ks||[]).flatMap(z=>[0,'LTYPE',2,'DASHED'+String(z).replace('.','_'),70,0,3,'Dashed',72,65,73,2,40,3*z,49,2*z,49,-z]),0,'LTYPE',2,'DASHED',70,0,3,'Dashed',72,65,73,2,40,k?3:300,49,k?2:200,49,k?-1:-100,0,'LTYPE',2,'CONTINUOUS',70,0,3,'Solid',72,65,73,0,40,0,0,'ENDTAB',0,'TABLE',2,'LAYER',70,Object.keys(LAY).length);
+ for(const k in LAY)a(0,'LAYER',2,k,70,0,62,LAY[k][1],6,'CONTINUOUS');a(0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
+ for(const e of q){if(e.so)continue;const p=e.p;ls=e.dash&&e.dk?'DASHED'+String(e.dk).replace('.','_'):e.dash;if(e.t=='l')line(e.y,...p);else if(e.t=='p')p.forEach((z,i)=>line(e.y,...z,...p[(i+1)%p.length]));else if(e.t=='r'){const[x,y,w,h]=p;line(e.y,x,y,x+w,y);line(e.y,x+w,y,x+w,y+h);line(e.y,x+w,y+h,x,y+h);line(e.y,x,y+h,x,y)}else if(e.t=='c')a(0,'CIRCLE',8,e.y,10,p[0],20,-p[1],30,0,40,p[2]);
+  else if(e.en!==''){a(0,'TEXT',8,e.y,10,p[0],20,-p[1],30,0,40,e.h*.72,1,uni(e.en),50,e.rot?90:0);if(e.mid||e.end)a(72,e.mid?1:2,11,p[0],21,-p[1],31,0)}}
+ a(0,'ENDSEC',0,'EOF');return o.join('\r\n')+'\r\n'}
+
+/* ---------- output ---------- */
+let zoom=1,Q;
+function draw(){const wait=!S.site;$('setup').parentNode.hidden=!wait;$('main').hidden=$('low').hidden=wait;
+ document.querySelectorAll('[data-site]').forEach(e=>e.hidden=!({mdb:MD(),sp:S.sp=='1',rt:S.rt=='1',eq:FB()||MD()||S.sp=='1'||S.rt=='1',one:S.arr!='stack',shed:!IN()&&S.rf=='shed',fbx:FB(),up:!IN()&&!GR(),gr:GR(),in:IN(),out:!IN()})[e.dataset.site]);document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]==b.dataset.v));$('src').textContent=S.mdl?MDL[S.mdl].ok+' (มม.) '+(MDL[S.mdl].no.length>1?'ระยะอื่นเป็นค่าเริ่มต้น ให้แก้ตามคู่มือ':''):'ใส่ขนาดเครื่องและระยะเว้นจากคู่มือในหัวข้อด้านข้าง';
+ if(wait){try{localStorage.setItem('solar-v1',JSON.stringify(S))}catch{}window.claude?.hot?.snapshot?.(()=>({S,hist:hist.slice(-20)}));return}
+ S.sh=Math.min(S.sh,shl().length-1);const R0=['nb','bl','dp','ch'],was=R0.map(k=>S[k]).join();Q=stQty();if(S.sz!='1'&&was!=R0.map(k=>S[k]).join())say(`ขยายห้องเป็น ${nf(Q.g.L0/1000,2)} × ${nf(S.dp/1000,2)} ม.${IN()?'':` หัวเสาสูง ${nf(S.ch/1000,2)} ม.`} เพราะขนาดที่กำหนดเล็กกว่าที่อุปกรณ์และระยะเว้นต้องใช้`);cur=sheet(S.sh,Q.g);$('sheet').innerHTML=toSVG(cur);for(const k of R0)if($(k)!=document.activeElement)$(k).value=S[k],$(k).setAttribute('aria-invalid','false');for(const k of['nb','bl','dp','ch'])$(k).disabled=S.sz=='1';const sv=$('sheet').firstChild;if(zoom!=1)sv.style.cssText=`width:${zoom*100}%;min-width:${zoom*760}px;max-height:none`;
+ $('undo').disabled=!hist.length;$('zo').disabled=zoom<=1;$('zi').disabled=zoom>=4;
+ const vk=S.site;if($('view').dataset.m!=vk){$('view').dataset.m=vk;$('view').innerHTML=shl().map((n,j)=>`${j+1}. ${NMT[n]}`).map((n,j)=>`<option value="${j}">${n}</option>`).join('')}$('view').value=S.sh;
+ $('hint').textContent='แบบอยู่ในกรอบ A3 มาตราส่วนเลือกให้อัตโนมัติ กด + เพื่อขยาย ตู้ที่อยู่หน้ารอยตัดแสดงเป็นเส้นประ PDF จะรวมทุกแผ่น ส่วนไฟล์ CAD (DXF) เป็นหน่วยมิลลิเมตรจริง เปิดใน AutoCAD แล้วบันทึกเป็น DWG ได้';
+ $('kpi').innerHTML=[[`${nf(Q.g.L0/1000,2)} × ${nf(S.dp/1000,2)} ม.`,`ขนาดห้อง ${nf(Q.g.L0*S.dp/1e6,1)} ตร.ม.`],...(IN()?[[nf((Q.g.RH+S.ct)/1000,2)+' ม.','ความสูงที่ต้องการจากพื้น'],[S.ni+' เครื่อง',nf(S.ni*S.kw)+' kW รวม'],[nf(Q.g.side)+' มม.','หน้าเครื่องถึงผนังหรือตู้']]:[['+'+nf(Q.g.ridge/1000,2)+' ม.',Q.g.shed?'ระดับหลังคาด้านสูง':'ระดับสันหลังคา'],[nf(Q.tot,1)+' ลบ.ม.','คอนกรีตรวม ไม่เผื่อเสีย'],[Q.g.nf+' ต้น','เสาเข็มและฐานราก']])].map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ $('chk').innerHTML=stChecks().map(([k,t])=>`<li><b class="${k}">${{ok:'ผ่าน',warn:'ควรตรวจ',bad:'ต้องแก้'}[k]}</b><span>${esc(t)}</span></li>`).join('');
+ $('bom').innerHTML=Q.rows.map(r=>'<tr>'+r.map(x=>`<td>${esc(x)}</td>`).join('')+'</tr>').join('');
+ try{localStorage.setItem('solar-v1',JSON.stringify(S))}catch{}
+ window.claude?.hot?.snapshot?.(()=>({S,hist:hist.slice(-20)}))}
+function sync(){for(const k in RANGE)$(k).value=S[k],$(k).setAttribute('aria-invalid','false');for(const k in OPT)if($(k))$(k).value=S[k];TXT.forEach(k=>$(k).value=S[k])}
+const push=k=>{if(k&&k==last)return;hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();last=k||''};
+const say=t=>$('msg').textContent=t;
+$('form').oninput=$('setup').oninput=e=>{const k=e.target.id,v=e.target.value;say('');
+ if(TXT.includes(k)){push(k);S[k]=v}
+ else if(OPT[k]){push();S[k]=OPT[k].find(o=>String(o)==v);if(k=='mdl'&&v)Object.assign(S,MDL[v].v);if(k=='mdl')sync()}
+ else{const n=parseFloat(v),r=RANGE[k],bad=!(n>=r[0]&&n<=r[1])||r.int&&n%1;e.target.setAttribute('aria-invalid',!!bad);if(bad){say(`ค่านี้ต้องอยู่ระหว่าง ${r[0]} ถึง ${r[1]}${r.int?' และเป็นจำนวนเต็ม':''} แบบยังใช้ค่าเดิม ${S[k]}`);return}push(k);S[k]=n;if(['iw','ih','it'].includes(k)&&S.mdl){S.mdl='';$('mdl').value=''}}
+ draw()};
+$('form').onkeydown=e=>{if(e.target.dataset.tab&&/^Arrow(Left|Right)$/.test(e.key)){const i=(+e.target.dataset.tab+(e.key=='ArrowRight'?1:2))%3;tab(i);$('tab'+i).focus()}};
+$('form').onclick=$('setup').onclick=e=>{const t=e.target.closest('[data-tab]');if(t)return tab(+t.dataset.tab);const b=e.target.closest('button[data-k]');if(!b||S[b.dataset.k]==b.dataset.v)return;say('');if(S.site)push();S[b.dataset.k]=b.dataset.v;if(b.dataset.k=='rf'){if(S.rf=='shed'&&S.rs==15)S.rs=5;else if(S.rf=='gab'&&S.rs==5)S.rs=15;$('rs').value=S.rs}zoom=1;draw()};
+for(const i of['form','setup'])$(i).addEventListener('focusout',e=>{const k=e.target.id;if(RANGE[k]){e.target.value=S[k];e.target.setAttribute('aria-invalid','false')}});
+$('view').onchange=e=>{S.sh=+e.target.value;draw()};$('zi').onclick=()=>{zoom=Math.min(4,zoom*1.5);draw()};$('zo').onclick=()=>{zoom=Math.max(1,zoom/1.5);draw()};
+$('undo').onclick=()=>{if(hist.length){S=clean(JSON.parse(hist.pop()));last='';sync();draw()}};
+$('reset').onclick=()=>{push();S={...clean(),site:S.site};sync();draw();say('คืนค่าเริ่มต้นแล้ว กดย้อนกลับเพื่อเอาแบบเดิมคืน');$('msg').scrollIntoView({block:'center'})};
+// the host page refuses .dxf, so the drawing travels inside a plain (stored) zip
+function zip(name,text){const E=new TextEncoder,n=E.encode(name),d=E.encode(text);let c=-1;for(const b of d){c^=b;for(let i=0;i<8;i++)c=c>>>1^(c&1?0xEDB88320:0)}c=(c^-1)>>>0;
+ const t=new Date,tm=t.getHours()<<11|t.getMinutes()<<5|t.getSeconds()>>1,dt=t.getFullYear()-1980<<9|t.getMonth()+1<<5|t.getDate(),mk=(len,f)=>{const v=new DataView(new ArrayBuffer(len));let o=0;f((x,z)=>{z==4?v.setUint32(o,x,true):v.setUint16(o,x,true);o+=z});return v},com=w=>{w(20,2);w(0,2);w(0,2);w(tm,2);w(dt,2);w(c,4);w(d.length,4);w(d.length,4);w(n.length,2);w(0,2)};
+ const h=mk(30,w=>{w(0x04034b50,4);com(w)}),e=mk(46,w=>{w(0x02014b50,4);w(20,2);com(w);w(0,2);w(0,2);w(0,2);w(0,4);w(0,4)}),z=mk(22,w=>{w(0x06054b50,4);w(0,2);w(0,2);w(1,2);w(1,2);w(46+n.length,4);w(30+n.length+d.length,4);w(0,2)});return new Blob([h,n,d,e,n,z],{type:'application/zip'})}
+const cad=(name,text)=>!window.claude?.use?out(name+'.dxf',text,'application/dxf'):out(name+'-CAD.zip',zip(name+'.dxf',text),'application/zip','แตกไฟล์ ZIP ก่อน แล้วเปิดไฟล์ .dxf ด้วย AutoCAD');
+async function out(filename,data,type,tip=''){try{if(window.claude?.use){const d=await claude.use('downloads');if(!d)return say('หน้านี้บันทึกไฟล์ไม่ได้ในมุมมองปัจจุบัน');await d.save({filename,data:new Blob([data],{type})})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}say('ส่งไฟล์ '+filename+' แล้ว '+tip)}catch(e){say({declined:'ยกเลิกการบันทึกไฟล์แล้ว',rate_limited:'มีหน้าต่างบันทึกเปิดค้างอยู่ หรือกดถี่เกินไป รอสักครู่แล้วลองใหม่',host_unavailable:'แอปนี้บันทึกไฟล์ไม่ได้ ให้เปิดหน้านี้ในเบราว์เซอร์บนคอมพิวเตอร์'}[e?.code]||'บันทึกไฟล์ '+filename+' ไม่ได้ ('+(e?.code||e?.message||'ไม่ทราบสาเหตุ')+')')}}
+const nm=()=>'inverter-room-'+(S.sh+1);
+$('pdf').onclick=async()=>out('inverter-room.pdf',await toPDF(shl().map((_,i)=>sheet(i,sg()))),'application/pdf');
+$('dxfa').onclick=()=>cad('inverter-room-all',allDXF());
+$('dxf').onclick=()=>cad(nm(),toDXF(cur));
+$('svg').onclick=()=>out(nm()+'.svg',toSVG(cur),'image/svg+xml');
+$('csv').onclick=()=>out('inverter-room-bom.csv','\ufeff'+[['รายการ','รายละเอียด','จำนวน'],...Q.rows].map(r=>r.map(x=>`"${x.replace(/"/g,'""')}"`).join(',')).join('\r\n'),'text/csv');
+$('save').onclick=()=>out('inverter-room-project.json',JSON.stringify(S,null,1),'application/json');
+$('open').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||typeof o.nb!='number')throw 0;push();S=clean(o);sync();draw();say('เปิดโครงการแล้ว')}catch{say('ไฟล์นี้ไม่ใช่ไฟล์โครงการของโปรแกรม')}};
+const boot=d=>{if(d?.S){S=clean(d.S);hist=Array.isArray(d.hist)?d.hist:[]}sync();draw()};
+boot();window.claude?.hot?.ready?.(boot);
+}</script></body></html>
